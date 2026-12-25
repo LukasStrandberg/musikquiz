@@ -2,11 +2,11 @@
 //
 // Så här ligger datan i databasen (syns i Firebase under Realtime Database):
 //   quiz/quizar/{quiz}           namn och skapad, för varje sparat quiz
-//   quiz/aktivt                  quizet som spelas: quiz, namn, status (pagar/avslutat)
+//   quiz/aktivt                  quizet som spelas: quiz, namn, status (pagar/avslutat), startad
 //   quiz/rundor/{runda}          quiz, namn, typ, antal, fragor, status, ordning
 //                                (Rabbla album har också artister, tid och startad)
 //   quiz/facit/{runda}           rätt svar per fält
-//   quiz/lag/{lag}               namn
+//   quiz/lag/{lag}               namn, farg och sak (lagets Glorp)
 //   quiz/svar/{runda}/{lag}      lagets svar per fält
 //   quiz/klar/{runda}/{lag}      true när laget har skickat in
 //   quiz/rattning/{runda}/{lag}  spelledarens egna beslut per fält

@@ -1,13 +1,22 @@
+/* Färger och typsnitt. Ändra här så ändras hela sidan. */
 :root {
-  --bakgrund: #f5f5f2;
-  --yta: #ffffff;
-  --text: #1d2430;
-  --svag: #5b6472;
-  --kant: #c9cdd4;
-  --farg: #23508e;
-  --ratt: #1c7a43;
-  --fel: #b3261e;
+  --bakgrund: #fbecc8;
+  --yta: #fff8e6;
+  --falt: #ffffff;
+  --text: #43210f;
+  --svag: #7a5638;
+  --kant: #d9bd87;
+  --rod: #c33d26;
+  --orange: #e8772e;
+  --gul: #f2b233;
+  --ratt: #2c6e2f;
+  --rubrik: "Shrikhand", Georgia, serif;
+  --brod: "Figtree", system-ui, sans-serif;
 }
+
+@font-face { font-family: "Shrikhand"; src: url("lib/typsnitt/shrikhand.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Figtree"; font-weight: 400; src: url("lib/typsnitt/figtree-400.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Figtree"; font-weight: 700; src: url("lib/typsnitt/figtree-700.woff2") format("woff2"); font-display: swap; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -16,104 +25,219 @@ body {
   margin: 0;
   background: var(--bakgrund);
   color: var(--text);
-  font: 17px/1.45 system-ui, sans-serif;
+  font: 17px/1.45 var(--brod);
 }
 
-main {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 16px 16px 48px;
-}
+main { max-width: 620px; margin: 0 auto; padding: 20px 16px 64px; }
 
-h1 { font-size: 1.6rem; margin: 8px 0 16px; }
-h2 { font-size: 1.2rem; margin: 24px 0 8px; }
-h3 { font-size: 1rem; margin: 0 0 8px; }
+h1, h2 { font-family: var(--rubrik); font-weight: 400; line-height: 1.15; overflow-wrap: anywhere; }
+h1 { font-size: 2rem; margin: 4px 0 16px; color: var(--rod); }
+button + h1 { margin-top: 18px; }
+.avslojas + button { margin-top: 12px; }
+h2 { font-size: 1.4rem; margin: 32px 0 10px; }
+h3 { font-size: 1.1rem; margin: 0 0 8px; }
 p { margin: 8px 0; }
+a { color: inherit; text-underline-offset: 4px; }
+.glorp { display: block; width: 100%; height: auto; }
 
-.start { display: flex; flex-direction: column; gap: 16px; padding-top: 18vh; }
-.start h1 { text-align: center; font-size: 2rem; }
+/* Raden högst upp */
+#topp {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px max(16px, calc((100% - 588px) / 2)) 0;
+  background: var(--gul);
+}
+#topp .glorp { flex: none; width: 50px; }
+#topp strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 8px; }
+#topp span { margin-left: auto; white-space: nowrap; padding-bottom: 8px; }
+
+/* Startsidan */
+.landning main { padding-top: 24px; text-align: center; }
+.landning h1 { font-size: clamp(3.4rem, 17vw, 5.4rem); margin: 20px 0 0; line-height: 1; }
+.ingress { font-size: 1.15rem; margin: 10px 0 24px; }
+.landning .stor { max-width: 380px; margin: 0 auto; }
+.lank { display: inline-block; padding: 16px; font-weight: 700; }
+
+/* Regnbågen bakom Glorp, med en skidbacke framför */
+.scen {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  max-width: 400px;
+  aspect-ratio: 400 / 268;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 200px 200px 0 0;
+  background: radial-gradient(circle at 50% 200px, var(--bakgrund) 0 92px, var(--gul) 93px 122px, var(--orange) 123px 158px, var(--rod) 159px 199px, transparent 200px);
+}
+.scen::after {
+  content: "";
+  position: absolute;
+  inset: auto -12% -46px;
+  height: 78px;
+  background: #fff;
+  border-radius: 50% 50% 0 0;
+}
+.scen .glorp { width: 58%; }
+.scen .glorp + .glorp { margin-left: -12%; }
+.scen:has(.glorp + .glorp) .glorp { width: 44%; }
+
+.sa-funkar-det { max-width: 380px; margin: 36px auto 0; text-align: left; }
+.sa-funkar-det ol { margin: 0; padding-left: 22px; }
+.sa-funkar-det li { padding: 6px 0; }
+.sa-funkar-det li::marker { color: var(--rod); font-weight: 700; }
 
 /* Rutor */
-.kort {
-  background: var(--yta);
-  border: 1px solid var(--kant);
-  border-radius: 10px;
-  padding: 14px;
-  margin: 12px 0;
-}
-.svag { color: var(--svag); font-size: 0.92rem; }
+.kort { background: var(--yta); border-radius: 14px; padding: 16px; margin: 14px 0; }
+fieldset.kort, .val { border: 0; }
+.svag { color: var(--svag); font-size: 0.94rem; }
+.mitten { text-align: center; }
 .rad { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .isar { justify-content: space-between; flex-wrap: nowrap; }
-
-.aktivt { border: 2px solid var(--farg); }
-.vinnare { text-align: center; border: 2px solid var(--farg); }
-.vinnarnamn { font-size: 1.8rem; font-weight: 700; overflow-wrap: anywhere; }
+.aktivt { background: var(--gul); }
+.aktivt .svag { color: var(--text); }
+summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
 
 /* Formulär. Minst 16px text, annars zoomar iPhone in när man skriver. */
-label { display: block; margin: 10px 0; }
+label { display: block; margin: 12px 0; }
 input, select {
   display: block;
   width: 100%;
   margin-top: 4px;
-  padding: 11px;
+  padding: 12px;
   font: inherit;
   color: inherit;
-  background: #fff;
-  border: 1px solid var(--kant);
-  border-radius: 8px;
+  background: var(--falt);
+  border: 1.5px solid var(--kant);
+  border-radius: 10px;
 }
+input:focus { border-color: var(--text); }
 
 /* Knappar */
 button, .knapp {
   padding: 11px 16px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   text-decoration: none;
-  color: #fff;
-  background: var(--farg);
-  border: 1px solid var(--farg);
-  border-radius: 8px;
+  color: #fff8e6;
+  background: var(--rod);
+  border: 1.5px solid var(--rod);
+  border-radius: 12px;
   cursor: pointer;
 }
-button.ljus, .knapp.ljus { color: var(--farg); background: var(--yta); }
-button.fara { color: var(--fel); background: var(--yta); border-color: var(--fel); }
+button:hover, .knapp:hover { filter: brightness(0.94); }
+button:active, .knapp:active { transform: translateY(1px); }
+button.ljus { color: var(--text); background: var(--yta); border-color: var(--kant); }
+button.fara { color: var(--rod); background: transparent; }
 .stor { display: block; width: 100%; padding: 16px; font-size: 1.1rem; }
-:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+/* Glorp pratar */
+.prat { display: flex; align-items: center; gap: 18px; margin: 14px 0; }
+.prat .glorp { flex: none; width: 112px; }
+.bubbla {
+  position: relative;
+  margin: 0;
+  padding: 14px 16px;
+  background: #fff;
+  border-radius: 16px;
+  font-weight: 700;
+}
+.bubbla::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 50%;
+  margin-top: -9px;
+  border: 9px solid transparent;
+  border-right-color: #fff;
+  border-left: 0;
+}
+
+/* Välja lagets Glorp */
+.forhandsbild { width: 170px; margin: 0 auto; }
+.val { margin: 14px 0; padding: 0; min-width: 0; }
+legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+.val .rad { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; }
+.val.val-sak .rad { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.val label { position: relative; margin: 0; }
+.val.val-sak label { width: 100%; text-align: center; font-size: 0.9rem; }
+.val.val-sak input + * { width: 100%; height: auto; padding: 6px 22% 0; }
+.val input { position: absolute; inset: 0; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.val input + * { display: block; width: 46px; height: 46px; border: 3px solid transparent; border-radius: 12px; }
+.val input + .fargprov { border-radius: 50%; border-color: var(--yta); }
+.val input:checked + * { border-color: var(--text); background-color: #fff; }
+.val input:focus-visible + * { outline: 3px solid var(--rod); outline-offset: 2px; }
+
+/* Lag och ställning */
+.lagrutor { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.lagrutor li { width: 96px; text-align: center; overflow-wrap: anywhere; font-weight: 700; font-size: 0.94rem; line-height: 1.25; }
+ol.stallning { margin: 0; padding: 0; list-style: none; }
+ol.stallning li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 0;
+  margin-bottom: 6px;
+  background: var(--yta);
+  border-radius: 12px;
+}
+ol.stallning li > :not(.glorp) { padding-bottom: 8px; }
+ol.stallning .glorp { flex: none; width: 48px; }
+.plats { width: 1.2em; font-family: var(--rubrik); font-size: 1.4rem; line-height: 1; color: var(--rod); }
+.lagnamn { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.medglorp { display: flex; align-items: center; gap: 10px; }
+.medglorp .glorp { width: 44px; }
+
+/* Prisutdelning och vinnare */
+.stor-text { font-family: var(--rubrik); font-size: 1.5rem; min-height: 1.5em; }
+.vinnare { text-align: center; }
+.vinnare p { margin: 12px 0 0; font-weight: 700; }
+.vinnare .vinnarnamn { margin: 0 0 12px; font: 400 2.4rem/1.15 var(--rubrik); color: var(--rod); overflow-wrap: anywhere; }
+.konfetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .avslojas li { animation: in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .landning .scen .glorp { animation: upp 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+  @keyframes in { from { transform: translateY(-24px) scale(0.94); opacity: 0; } }
+  @keyframes upp { from { transform: translateY(70%); } }
+}
 
 /* Rabbla album */
-fieldset { margin: 12px 0; }
-legend { font-weight: 600; }
 .kryss { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 0; }
-.kryss input { width: 22px; height: 22px; margin: 0; }
+.kryss input { width: 22px; height: 22px; margin: 0; accent-color: var(--rod); }
 .artister { font-size: 1.15rem; font-weight: 700; }
-.klocka { font-size: 1.5rem; font-weight: 700; color: var(--farg); font-variant-numeric: tabular-nums; }
+.klocka { font: 400 1.8rem/1.2 var(--rubrik); color: var(--rod); }
 .gissningar { padding: 0; list-style: none; font-size: 1.1rem; overflow-wrap: anywhere; }
 
 /* Karta */
-.karta { height: 300px; background: #bcd9e8; border: 1px solid var(--kant); border-radius: 8px; z-index: 0; }
-.leaflet-tooltip { font: inherit; font-size: 0.85rem; font-weight: 600; padding: 2px 6px; }
-.facitpin { color: var(--ratt); }
+.karta { height: 300px; background: #bcd9e8; border: 1.5px solid var(--kant); border-radius: 10px; z-index: 0; }
+.leaflet-tooltip { font: inherit; font-size: 0.85rem; font-weight: 700; color: var(--text); padding: 2px 6px; }
+.leaflet-tooltip.facitpin { color: var(--ratt); }
 
 /* Teckning */
-.teckning { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--kant); border-radius: 8px; }
+.teckning { display: block; width: 100%; aspect-ratio: 1; border: 1.5px solid var(--kant); border-radius: 10px; }
 .ritbar { touch-action: none; cursor: crosshair; }
 .verktyg { margin: 10px 0; }
-.farg { width: 33px; height: 33px; padding: 0; border: 1px solid #888; border-radius: 50%; }
-.farg[aria-pressed="true"] { outline: 3px solid var(--farg); outline-offset: 2px; }
+.farg { width: 33px; height: 33px; padding: 0; border: 1px solid var(--svag); border-radius: 50%; }
+.farg[aria-pressed="true"] { outline: 3px solid var(--text); outline-offset: 2px; }
 .storlek { padding: 7px 12px; }
-.storlek[aria-pressed="true"] { color: #fff; background: var(--farg); }
+.storlek[aria-pressed="true"] { color: #fff8e6; background: var(--text); border-color: var(--text); }
 .poang { min-width: 44px; padding: 9px 0; }
 
 /* Rättning */
-.svar { border-top: 1px solid var(--kant); padding: 8px 0; overflow-wrap: anywhere; }
-button.ratt { background: var(--ratt); border-color: var(--ratt); }
-button.felsvar { background: var(--fel); border-color: var(--fel); }
-button.bedom { min-width: 92px; padding: 9px 10px; }
-.gron { color: var(--ratt); font-weight: 600; }
-.rod { color: var(--fel); font-weight: 600; }
+.svar { border-top: 1.5px solid var(--kant); padding: 10px 0; overflow-wrap: anywhere; }
+button.bedom { flex: none; min-width: 92px; padding: 9px 10px; }
+button.ratt { color: #fff; background: var(--ratt); border-color: var(--ratt); }
+button.felsvar { color: var(--rod); background: #fff; }
+.gron { color: var(--ratt); font-weight: 700; }
+.rod { color: var(--rod); font-weight: 700; }
 
-ol.stallning { padding-left: 28px; }
-ol.stallning li { padding: 4px 0; }
-
-#fel { background: var(--fel); color: #fff; padding: 12px 16px; overflow-wrap: anywhere; }
+#fel { background: #7f2416; color: #fff; padding: 12px 16px; overflow-wrap: anywhere; }

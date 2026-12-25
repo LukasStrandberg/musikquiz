@@ -1,6 +1,6 @@
-# Musikquiz
+# Glorpster
 
-En enkel sida där lag svarar på ett musikquiz från mobilen. Musiken spelas separat.
+En sida där lag svarar på ett musikquiz från mobilen. Musiken spelas separat.
 
 ## Filer
 
@@ -16,10 +16,14 @@ En enkel sida där lag svarar på ett musikquiz från mobilen. Musiken spelas se
 | `js/teckning.js` | Ritytan för albumomslag |
 | `lib/varldskarta.json` | Landgränser till den blanka kartan (Natural Earth, fri att använda) |
 | `lib/leaflet` | Färdigt kartbibliotek, ändra inget här |
+| `js/glorp.js` | Maskoten: färger, tillbehör och miner |
+| `js/repliker.js` | Allt som Glorp säger |
+| `js/konfetti.js` | Konfettin när vinnaren visas |
 | `js/rattning.js` | Automatisk rättning |
 | `js/databas.js` | Kontakt med Firebase, och hur datan är ordnad |
 | `js/hjalp.js` | Hjälpfunktioner och felmeddelanden |
-| `style.css` | Utseende |
+| `style.css` | Utseende. Färgerna ändras högst upp |
+| `lib/typsnitt` | Typsnitten Shrikhand och Figtree |
 
 ## Prova på din egen dator
 

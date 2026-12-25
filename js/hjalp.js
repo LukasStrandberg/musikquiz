@@ -1,4 +1,5 @@
 // Små hjälpfunktioner som båda sidorna använder.
+import { glorp } from "./glorp.js";
 
 // Visar ett rött felmeddelande högst upp på sidan. Tom text döljer det.
 export function visaFel(text) {
@@ -64,13 +65,26 @@ export function nedrakning(ruta, slut, nu, klar = () => {}) {
 // poang är t.ex. { lagId: 5 }.
 export function placeringar(lag, poang) {
   const lista = Object.entries(lag)
-    .map(([id, l]) => ({ id, namn: l.namn, poang: Math.round((poang[id] || 0) * 10) / 10 }))
+    .map(([id, l]) => ({ ...l, id, poang: Math.round((poang[id] || 0) * 10) / 10 }))
     .sort((a, b) => b.poang - a.poang);
   for (const l of lista) l.plats = 1 + lista.filter((x) => x.poang > l.poang).length;
   return lista;
 }
 
-export function stallningslista(lag, poang) {
-  return el("ol", { class: "stallning" },
-    placeringar(lag, poang).map((l) => el("li", { value: l.plats }, `${l.namn}: ${visaPoang(l.poang)} p`)));
+// En rad i ställningen, med lagets egen Glorp.
+export const stallningsrad = (l) => el("li", { value: l.plats },
+  el("span", { class: "plats" }, String(l.plats)), glorp(l),
+  el("span", { class: "lagnamn" }, l.namn), el("strong", {}, `${visaPoang(l.poang)} p`));
+
+export const stallningslista = (lag, poang) =>
+  el("ol", { class: "stallning" }, placeringar(lag, poang).map(stallningsrad));
+
+// Glorp med en pratbubbla.
+export const glorpSager = (text, min, lag) =>
+  el("div", { class: "prat" }, glorp(lag, min), el("p", { class: "bubbla" }, text));
+
+// Raden högst upp på sidan: en Glorp, en text och något till höger.
+export function ritaTopp(lag, text, hoger = "") {
+  document.getElementById("topp").replaceChildren(
+    glorp(lag), el("strong", {}, text), el("span", {}, hoger));
 }

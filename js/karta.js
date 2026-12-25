@@ -4,6 +4,7 @@
 //
 // En plats sparas som text med latitud och longitud, t.ex. "59.3293,18.0686".
 import { el } from "./hjalp.js";
+import { FARGER } from "./glorp.js";
 
 // Närmare än så här många km ger så här många poäng.
 const PLATSPOANG = [[50, 3], [250, 2], [1000, 1]];
@@ -94,14 +95,14 @@ export function valjPlats(plats, andrat, blank = false) {
 }
 
 // Karta med rätt plats och lagens pinnar.
-// pinnar är t.ex. [{ namn: "Lag 1", plats: "59.3,18.1" }].
+// pinnar är t.ex. [{ namn: "Lag 1", farg: "bla", plats: "59.3,18.1" }].
 export function visaPlatser(facit, pinnar) {
   return skapaKarta((L, karta) => {
     const punkter = [];
     const etikett = (namn) => el("span", {}, namn);
-    for (const { namn, plats } of pinnar.filter((p) => p.plats)) {
+    for (const { namn, farg, plats } of pinnar.filter((p) => p.plats)) {
       punkter.push(tolka(plats));
-      L.circleMarker(tolka(plats), { radius: 8, color: "#fff", weight: 2, fillColor: "#23508e", fillOpacity: 1 })
+      L.circleMarker(tolka(plats), { radius: 9, color: "#43210f", weight: 2, fillColor: (FARGER[farg] || FARGER.gron)[1], fillOpacity: 1 })
         .bindTooltip(etikett(namn), { permanent: true, direction: "right", offset: [8, 0] })
         .addTo(karta);
     }

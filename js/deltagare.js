@@ -1,5 +1,10 @@
 // Deltagarsidan: gå med, svara på den öppna rundan och se resultatet.
-import { el, rita, placeringar, stallningslista, visaPoang, nedrakning } from "./hjalp.js";
+import {
+  el, rita, ritaTopp, placeringar, stallningslista, stallningsrad, glorpSager, visaPoang, nedrakning,
+} from "./hjalp.js";
+import { glorp, FARGER, SAKER } from "./glorp.js";
+import { replik } from "./repliker.js";
+import { konfetti } from "./konfetti.js";
 import { lyssna, las, spara, nyttId, nu } from "./databas.js";
 import { grupper, rundorI } from "./rundor.js";
 import { ARTISTER, albumnamn, artistnamn, rattaAlbum } from "./album.js";
@@ -21,11 +26,14 @@ lyssna("visat", (d) => { visat = d; uppdatera(); });
 // Väljer vad som ska visas.
 function uppdatera() {
   if (!aktivt || !rundor || !lag || !visat) return;   // allt har inte laddats än
-  const oppen = aktivt.status === "pagar"
-    ? rundorI(aktivt.quiz, rundor).find((r) => r.status === "oppen") : undefined;
+  const alla = aktivt.status === "pagar" ? rundorI(aktivt.quiz, rundor) : [];
+  const oppen = alla.find((r) => r.status === "oppen");
 
   // Rundan stängdes eller byttes: spara det sista som skrevs.
   if (osparat && osparat.rundaId !== oppen?.id) sparaSvar();
+
+  ritaTopp(lag[lagId], lag[lagId]?.namn || "Glorpster",
+    oppen ? `Runda ${alla.indexOf(oppen) + 1} av ${alla.length}` : "");
 
   if (!aktivt.status) return ritaOmNytt("ejstartat", ritaEjStartat);
   if (aktivt.status === "avslutat") {
@@ -48,20 +56,49 @@ function ritaOmNytt(nyckel, ritare) {
 function ritaEjStartat() {
   rita(
     el("h1", {}, "Quizet har inte startat"),
+    glorpSager(replik("ejstartat", "")),
     el("p", {}, "Vänta här. Sidan ändras av sig själv när spelledaren startar."),
     el("p", {}, el("a", { href: "index.html" }, "Till startsidan")));
 }
 
 // ---------- Gå med ----------
 
+const slumpa = (alternativ) => {
+  const nycklar = Object.keys(alternativ);
+  return nycklar[Math.floor(Math.random() * nycklar.length)];
+};
+
 function ritaGaMed() {
   const falt = el("input", { id: "lagnamn", maxLength: 40, required: true, autocomplete: "off" });
   const svar = el("div");
+  const utseende = { farg: slumpa(FARGER), sak: slumpa(SAKER) };
+  const bild = el("div", { class: "forhandsbild" });
+  const visaBild = () => bild.replaceChildren(glorp(utseende));
 
-  function gaMed(id, namn) {
+  // Runda knappar där en i taget är vald.
+  const val = (rubrik, namn, alternativ, innehall) => el("fieldset", { class: "val val-" + namn },
+    el("legend", {}, rubrik),
+    el("div", { class: "rad" }, Object.keys(alternativ).map((nyckel) => {
+      const etikett = el("label", { title: innehall(nyckel).namn },
+        el("input", {
+          type: "radio", name: namn, value: nyckel, checked: utseende[namn] === nyckel,
+          onchange: () => { utseende[namn] = nyckel; visaBild(); },
+        }), innehall(nyckel).bild, namn === "sak" ? innehall(nyckel).namn : null);
+      etikett.firstChild.setAttribute("aria-label", innehall(nyckel).namn);
+      return etikett;
+    })));
+  const fargprov = (nyckel) => {
+    const bild = el("span", { class: "fargprov" });
+    bild.style.background = FARGER[nyckel][1];
+    return { namn: FARGER[nyckel][0], bild };
+  };
+  const sakprov = (nyckel) => ({ namn: SAKER[nyckel].namn, bild: glorp({ sak: nyckel }) });
+  visaBild();
+
+  function gaMed(id, lagdata) {
     lagId = id;
     localStorage.setItem("lagId", id);
-    return spara({ [`lag/${id}/namn`]: namn });
+    return spara({ [`lag/${id}`]: lagdata });
   }
 
   function skicka(e) {
@@ -69,10 +106,10 @@ function ritaGaMed() {
     const namn = falt.value.trim();
     if (!namn) return;
     const finns = Object.entries(lag).find(([, l]) => l.namn.toLowerCase() === namn.toLowerCase());
-    if (!finns) return gaMed(nyttId(), namn);
+    if (!finns) return gaMed(nyttId(), { namn, ...utseende });
     svar.replaceChildren(
       el("p", {}, `${finns[1].namn} är redan med. Är det ni?`),
-      el("button", { type: "button", class: "ljus", onclick: () => gaMed(finns[0], finns[1].namn) },
+      el("button", { type: "button", class: "ljus", onclick: () => gaMed(finns[0], finns[1]) },
         "Ja, fortsätt som " + finns[1].namn),
       el("p", { class: "svag" }, "Annars väljer ni ett annat namn."));
   }
@@ -81,6 +118,10 @@ function ritaGaMed() {
     el("h1", {}, "Gå med i " + aktivt.namn),
     el("form", { class: "kort", onsubmit: skicka },
       el("label", {}, "Lagets namn", falt),
+      el("h2", {}, "Er Glorp"),
+      bild,
+      val("Färg", "farg", FARGER, fargprov),
+      val("Utrustning", "sak", SAKER, sakprov),
       el("button", { class: "stor" }, "Gå med"),
       svar),
     el("p", {}, el("a", { href: "index.html" }, "Till startsidan")));
@@ -117,7 +158,6 @@ async function ritaRunda(runda) {
   }
 
   rita(
-    el("p", { class: "svag" }, lag[lagId].namn),
     el("h1", {}, runda.namn),
     el("form", { onsubmit: skickaIn },
       grupper(runda).map((g) => el("section", { class: "kort" },
@@ -189,7 +229,6 @@ async function ritaAlbumrunda(runda) {
 
   ritaLista();
   rita(
-    el("p", { class: "svag" }, lag[lagId].namn),
     el("h1", {}, runda.namn),
     el("p", {}, "Skriv så många album ni kan av:"),
     el("p", { class: "artister" }, artistnamn(runda)),
@@ -220,11 +259,23 @@ async function ritaVanta() {
   const { summa, facit } = await hamtaResultat();
   if (visarNu !== min) return;
 
+  // Glorp är nöjd om laget klarade senaste rundan minst lika bra som snittet.
+  const senaste = rundorI(aktivt.quiz, rundor).filter((r) => visat[r.id]).at(-1);
+  const poang = Object.values(visat[senaste?.id]?.poang || {});
+  const mina = visat[senaste?.id]?.poang?.[lagId] || 0;
+  const humor = mina > 0 && mina >= poang.reduce((a, b) => a + b, 0) / poang.length ? "nojd" : "besviken";
+
   rita(
-    el("p", { class: "svag" }, lag[lagId].namn),
-    el("h1", {}, "Vänta på nästa runda"),
+    el("h1", {}, facit.length ? "Vänta på nästa runda" : "Ni är med!"),
+    facit.length
+      ? glorpSager(replik(humor, lagId + senaste.id), humor, lag[lagId])
+      : glorpSager(replik("vanta", lagId), "misstanksam", lag[lagId]),
     el("p", {}, "Rundan visas här när spelledaren öppnar den."),
-    facit.length ? [el("h2", {}, "Ställning"), stallningslista(lag, summa)] : null,
+    facit.length
+      ? [el("h2", {}, "Ställning"), stallningslista(lag, summa)]
+      : [el("h2", {}, "Lag som är med"),
+        el("ul", { class: "lagrutor" }, Object.values(lag).map((l) =>
+          el("li", {}, glorp(l), el("span", {}, l.namn))))],
     facit.reverse());
 }
 
@@ -233,21 +284,61 @@ async function ritaSlut() {
   const min = visarNu;
   const { summa, facit } = await hamtaResultat();
   if (visarNu !== min) return;
-
   const lista = placeringar(lag, summa);
-  const vinnare = lista.filter((l) => l.plats === 1).map((l) => l.namn);
+
+  // Prisutdelningen visas en gång per spel.
+  const spel = `${aktivt.quiz} ${aktivt.startad}`;
+  const forstaGangen = localStorage.getItem("prisutdelning") !== spel;
+  const lugnt = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (forstaGangen && !lugnt && lista.length > 1) {
+    await prisutdelning(lista, min);
+    if (visarNu !== min) return;
+  }
+  localStorage.setItem("prisutdelning", spel);
+
+  const vinnare = lista.filter((l) => l.plats === 1);
   const vi = lista.find((l) => l.id === lagId);
+  const viVann = vi?.plats === 1;
 
   rita(
-    el("p", { class: "svag" }, aktivt.namn),
     el("h1", {}, "Quizet är slut"),
-    vinnare.length ? el("section", { class: "kort vinnare" },
+    vinnare.length ? el("section", { class: "vinnare" },
+      el("div", { class: "scen" }, vinnare.map((l) => glorp(l, "nojd"))),
       el("p", {}, vinnare.length > 1 ? "Delad seger" : "Vinnare"),
-      el("p", { class: "vinnarnamn" }, vinnare.join(" och "))) : null,
-    vi ? el("p", {}, `Ni kom på plats ${vi.plats} av ${lista.length} med ${visaPoang(vi.poang)} poäng.`) : null,
+      el("p", { class: "vinnarnamn" }, vinnare.map((l) => l.namn).join(" och "))) : null,
+    vi ? el("p", { class: "mitten" },
+      `Ni kom på plats ${vi.plats} av ${lista.length} med ${visaPoang(vi.poang)} poäng.`) : null,
+    vi ? glorpSager(replik(viVann ? "vinst" : "forlust", lagId), viVann ? "nojd" : "misstanksam") : null,
     el("h2", {}, "Resultat"),
     stallningslista(lag, summa),
     facit);
+  if (forstaGangen && lista.length) konfetti();
+}
+
+// Avslöjar lagen ett i taget, från sista plats till andra.
+async function prisutdelning(lista, min) {
+  let hoppa;
+  const hoppat = new Promise((klar) => { hoppa = klar; });
+  const vila = (ms) => Promise.race([hoppat, new Promise((klar) => setTimeout(klar, ms))]);
+  const rader = el("ol", { class: "stallning avslojas" });
+  const text = el("p", { class: "mitten stor-text" }, "Glorp räknar poängen …");
+  rita(
+    el("h1", {}, "Prisutdelning"),
+    glorpSager("Trumvirvel, tack."),
+    text,
+    rader,
+    el("button", { type: "button", class: "ljus", onclick: () => hoppa("hoppa") }, "Hoppa över"));
+
+  await vila(1800);
+  for (const l of lista.filter((x) => x.plats > 1).reverse()) {
+    if (visarNu !== min) return;
+    text.textContent = `På plats ${l.plats} …`;
+    if (await vila(900) === "hoppa") return;
+    rader.prepend(stallningsrad(l));
+    if (await vila(1300) === "hoppa") return;
+  }
+  text.textContent = "Och vinnaren är …";
+  await vila(2200);
 }
 
 // Poängsumman och facit för alla rundor som spelledaren har visat.
@@ -275,7 +366,7 @@ function ritaFacit(runda, resultat, svar) {
       g.falt.map((f) => el("div", { class: "svar" },
         el("div", { class: "svag" }, f.etikett),
         f.sort === "karta" ? visaPlatser(resultat.facit?.[f.nyckel], Object.entries(lag).map(([id, l]) =>
-          ({ namn: l.namn, plats: resultat.delade?.[id]?.[f.nyckel] })))
+          ({ ...l, plats: resultat.delade?.[id]?.[f.nyckel] })))
           : el("div", {}, resultat.facit?.[f.nyckel] || "–"),
         lag[lagId] ? el("div", { class: ratt[f.nyckel] ? "gron" : "rod" },
           f.sort === "karta"
@@ -289,7 +380,7 @@ function ritaTeckningsfacit(runda, resultat) {
     el("h3", {}, runda.namn),
     resultat.facit?.teckning ? el("p", {}, "Albumet: " + resultat.facit.teckning) : null,
     placeringar(lag, resultat.poang || {}).map((l) => el("div", { class: "svar" },
-      el("p", {}, `${l.namn}: ${l.poang} p`),
+      el("p", { class: "medglorp" }, glorp(l), `${l.namn}: ${l.poang} p`),
       resultat.delade?.[l.id]?.teckning
         ? visaTeckning(resultat.delade[l.id].teckning) : el("p", { class: "svag" }, "Ingen teckning"))));
 }

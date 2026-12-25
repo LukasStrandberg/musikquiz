@@ -4,14 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Musikquiz</title>
+  <meta name="theme-color" content="#fbecc8">
+  <title>Glorpster – musikquizet där Glorp dömer dig</title>
+  <link rel="icon" href="ikon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <main class="start">
-    <h1>Musikquiz</h1>
-    <a class="knapp stor" href="deltagare.html">Deltagare</a>
-    <a class="knapp stor ljus" href="spelledare.html">Spelledare</a>
+<body class="landning">
+  <main>
+    <div class="scen" id="scen"></div>
+    <h1>Glorpster</h1>
+    <p class="ingress">Musikquizet där Glorp dömer dig.</p>
+    <a class="knapp stor" href="deltagare.html">Spela</a>
+    <a class="lank" href="spelledare.html">Jag är spelledare</a>
+    <section class="sa-funkar-det">
+      <h2>Så går det till</h2>
+      <ol>
+        <li><strong>Samla laget.</strong> En telefon räcker för hela gänget.</li>
+        <li><strong>Lyssna.</strong> Spelledaren sköter musiken.</li>
+        <li><strong>Svara.</strong> Glorp håller koll på poängen, och på er.</li>
+      </ol>
+    </section>
   </main>
+  <script type="module">
+    import { glorp } from "./js/glorp.js";
+    document.getElementById("scen").append(glorp());
+  </script>
 </body>
 </html>

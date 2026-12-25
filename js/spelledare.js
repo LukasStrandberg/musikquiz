@@ -4,7 +4,7 @@
 //   redigera  en runda med frågor och facit
 //   spela     quizet som pågår: öppna rundor, följa lag, avsluta
 //   svar      lagens svar och rättning för en runda
-import { el, rita, sakerKnapp, stallningslista, visaPoang, nedrakning } from "./hjalp.js";
+import { el, rita, ritaTopp, sakerKnapp, stallningslista, visaPoang, nedrakning } from "./hjalp.js";
 import { lyssna, spara, nyttId, nu, SERVERTID } from "./databas.js";
 import { RUNDTYPER, grupper, allaFalt, rundorI, beskrivning, harFragor } from "./rundor.js";
 import { rattaLag, summera } from "./rattning.js";
@@ -15,6 +15,8 @@ import { LOSENORD } from "./config.js";
 
 const STATUS = { vantar: "Inte öppnad", oppen: "Öppen nu", stangd: "Stängd" };
 const DELAR = ["quizar", "aktivt", "rundor", "facit", "lag", "svar", "klar", "rattning", "visat"];
+
+ritaTopp({}, "Glorpster", "Spelledare");
 
 const data = {};              // allt från databasen, t.ex. data.rundor
 let vy = { namn: "start" };
@@ -134,7 +136,7 @@ function startknapp(id) {
 async function startaQuiz(id) {
   const andringar = {
     lag: null, svar: null, klar: null, rattning: null, visat: null,
-    aktivt: { quiz: id, namn: data.quizar[id].namn, status: "pagar" },
+    aktivt: { quiz: id, namn: data.quizar[id].namn, status: "pagar", startad: SERVERTID },
   };
   for (const rundaId of Object.keys(data.rundor)) andringar[`rundor/${rundaId}/status`] = "vantar";
   await spara(andringar);
@@ -500,7 +502,7 @@ function ritaPlatssvar(id, falt, lag, ratt) {
   const svar = (lagId) => data.svar[id]?.[lagId]?.[falt.nyckel];
   return el("div", {},
     el("p", { class: "svag" }, falt.etikett + (facit ? "" : ": facit saknas")),
-    visaPlatser(facit, lag.map(([lagId, l]) => ({ namn: l.namn, plats: svar(lagId) }))),
+    visaPlatser(facit, lag.map(([lagId, l]) => ({ ...l, plats: svar(lagId) }))),
     lag.map(([lagId, l]) => {
       const poang = ratt[lagId][falt.nyckel];
       return el("div", { class: "svar rad isar" },
