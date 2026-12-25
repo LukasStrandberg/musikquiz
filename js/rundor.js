@@ -48,5 +48,8 @@ export function grupper(runda) {
 
 export const allaFalt = (runda) => grupper(runda).flatMap((g) => g.falt);
 
-export const sorterade = (rundor) =>
-  Object.entries(rundor).map(([id, r]) => ({ id, ...r })).sort((a, b) => a.ordning - b.ordning);
+// Rundorna som hör till ett quiz, i spelordning.
+export const rundorI = (quizId, rundor) =>
+  Object.entries(rundor).map(([id, r]) => ({ id, ...r }))
+    .filter((r) => r.quiz === quizId)
+    .sort((a, b) => a.ordning - b.ordning);

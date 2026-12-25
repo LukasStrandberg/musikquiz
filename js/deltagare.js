@@ -1,27 +1,33 @@
-// Deltagarsidan: gå med, svara på den öppna rundan och se resultat.
-import { el, rita, stallningslista } from "./hjalp.js";
+// Deltagarsidan: gå med, svara på den öppna rundan och se resultatet.
+import { el, rita, placeringar, stallningslista } from "./hjalp.js";
 import { lyssna, las, spara, nyttId } from "./databas.js";
-import { grupper, sorterade } from "./rundor.js";
+import { grupper, rundorI } from "./rundor.js";
 
-let rundor, lag, visat;                          // fylls på från databasen
+let aktivt, rundor, lag, visat;                  // fylls på från databasen
 let lagId = localStorage.getItem("lagId");       // mobilen kommer ihåg sitt lag
 let visarNu = "";                                // vad som är ritat just nu
 let osparat = null;                              // { rundaId, svar } som väntar på att sparas
 let timer;
 
+lyssna("aktivt", (d) => { aktivt = d; uppdatera(); });
 lyssna("rundor", (d) => { rundor = d; uppdatera(); });
 lyssna("lag", (d) => { lag = d; uppdatera(); });
 lyssna("visat", (d) => { visat = d; uppdatera(); });
 
 // Väljer vad som ska visas.
 function uppdatera() {
-  if (!rundor || !lag || !visat) return;         // allt har inte laddats än
-  const oppen = sorterade(rundor).find((r) => r.status === "oppen");
+  if (!aktivt || !rundor || !lag || !visat) return;   // allt har inte laddats än
+  const oppen = aktivt.status === "pagar"
+    ? rundorI(aktivt.quiz, rundor).find((r) => r.status === "oppen") : undefined;
 
   // Rundan stängdes eller byttes: spara det sista som skrevs.
   if (osparat && osparat.rundaId !== oppen?.id) sparaSvar();
 
-  if (!lag[lagId]) return ritaOmNytt("gamed", ritaGaMed);
+  if (!aktivt.status) return ritaOmNytt("ejstartat", ritaEjStartat);
+  if (aktivt.status === "avslutat") {
+    return ritaOmNytt("slut" + JSON.stringify([aktivt, lag, visat]), ritaSlut);
+  }
+  if (!lag[lagId]) return ritaOmNytt("gamed" + aktivt.quiz, ritaGaMed);
   if (oppen) {
     // Ritas bara om när rundan ändras, annars försvinner det man håller på att skriva.
     return ritaOmNytt("runda" + JSON.stringify(oppen), () => ritaRunda(oppen));
@@ -33,6 +39,13 @@ function ritaOmNytt(nyckel, ritare) {
   if (visarNu === nyckel) return;
   visarNu = nyckel;
   ritare();
+}
+
+function ritaEjStartat() {
+  rita(
+    el("h1", {}, "Quizet har inte startat"),
+    el("p", {}, "Vänta här. Sidan ändras av sig själv när spelledaren startar."),
+    el("p", {}, el("a", { href: "index.html" }, "Till startsidan")));
 }
 
 // ---------- Gå med ----------
@@ -61,7 +74,7 @@ function ritaGaMed() {
   }
 
   rita(
-    el("h1", {}, "Gå med i quizet"),
+    el("h1", {}, "Gå med i " + aktivt.namn),
     el("form", { class: "kort", onsubmit: skicka },
       el("label", {}, "Lagets namn", falt),
       el("button", { class: "stor" }, "Gå med"),
@@ -121,6 +134,7 @@ function sparaSvar() {
   if (!osparat) return Promise.resolve();
   const { rundaId, svar } = osparat;
   osparat = null;
+  if (!lag[lagId]) return Promise.resolve();     // ett nytt quiz har startat
   return spara({ [`svar/${rundaId}/${lagId}`]: { ...svar } });
 }
 
@@ -131,33 +145,62 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) spara
 
 async function ritaVanta() {
   const min = visarNu;
-  const visade = sorterade(rundor).filter((r) => visat[r.id]);
-  const summa = {};
-  for (const r of visade) {
-    for (const [id, p] of Object.entries(visat[r.id].poang || {})) summa[id] = (summa[id] || 0) + p;
-  }
-  // Lagets egna svar visas bredvid facit.
-  const minaSvar = await Promise.all(visade.map((r) => las(`svar/${r.id}/${lagId}`)));
+  const { summa, facit } = await hamtaResultat();
   if (visarNu !== min) return;
 
   rita(
     el("p", { class: "svag" }, lag[lagId].namn),
     el("h1", {}, "Vänta på nästa runda"),
     el("p", {}, "Rundan visas här när spelledaren öppnar den."),
-    visade.length ? [el("h2", {}, "Ställning"), stallningslista(lag, summa)] : null,
-    visade.map((r, i) => ritaFacit(r, visat[r.id], minaSvar[i])).reverse());
+    facit.length ? [el("h2", {}, "Ställning"), stallningslista(lag, summa)] : null,
+    facit.reverse());
+}
+
+// Slutresultatet när spelledaren har avslutat quizet.
+async function ritaSlut() {
+  const min = visarNu;
+  const { summa, facit } = await hamtaResultat();
+  if (visarNu !== min) return;
+
+  const lista = placeringar(lag, summa);
+  const vinnare = lista.filter((l) => l.plats === 1).map((l) => l.namn);
+  const vi = lista.find((l) => l.id === lagId);
+
+  rita(
+    el("p", { class: "svag" }, aktivt.namn),
+    el("h1", {}, "Quizet är slut"),
+    vinnare.length ? el("section", { class: "kort vinnare" },
+      el("p", {}, vinnare.length > 1 ? "Delad seger" : "Vinnare"),
+      el("p", { class: "vinnarnamn" }, vinnare.join(" och "))) : null,
+    vi ? el("p", {}, `Ni kom på plats ${vi.plats} av ${lista.length} med ${vi.poang} poäng.`) : null,
+    el("h2", {}, "Resultat"),
+    stallningslista(lag, summa),
+    facit);
+}
+
+// Poängsumman och facit för alla rundor som spelledaren har visat.
+async function hamtaResultat() {
+  const resultat = visat;                        // visat kan bytas ut medan svaren hämtas
+  const visade = rundorI(aktivt.quiz, rundor).filter((r) => resultat[r.id]);
+  const summa = {};
+  for (const r of visade) {
+    for (const [id, p] of Object.entries(resultat[r.id].poang || {})) summa[id] = (summa[id] || 0) + p;
+  }
+  // Lagets egna svar visas bredvid facit.
+  const minaSvar = await Promise.all(visade.map((r) => las(`svar/${r.id}/${lagId}`)));
+  return { summa, facit: visade.map((r, i) => ritaFacit(r, resultat[r.id], minaSvar[i])) };
 }
 
 function ritaFacit(runda, resultat, svar) {
   const ratt = resultat.ratt?.[lagId] || {};
   return el("details", { class: "kort" },
-    el("summary", {}, `Facit: ${runda.namn} (${resultat.poang?.[lagId] || 0} p)`),
+    el("summary", {}, `Facit: ${runda.namn}` + (lag[lagId] ? ` (${resultat.poang?.[lagId] || 0} p)` : "")),
     grupper(runda).map((g) => el("div", {},
       el("h2", {}, g.rubrik),
       g.fraga ? el("p", {}, g.fraga) : null,
       g.falt.map((f) => el("div", { class: "svar" },
         el("div", { class: "svag" }, f.etikett),
         el("div", {}, resultat.facit?.[f.nyckel] || "–"),
-        el("div", { class: ratt[f.nyckel] ? "gron" : "rod" },
-          `${ratt[f.nyckel] ? "✓" : "✗"} Ert svar: ${svar[f.nyckel] || "inget"}`))))));
+        lag[lagId] ? el("div", { class: ratt[f.nyckel] ? "gron" : "rod" },
+          `${ratt[f.nyckel] ? "✓" : "✗"} Ert svar: ${svar[f.nyckel] || "inget"}`) : null)))));
 }

@@ -45,6 +45,10 @@ p { margin: 8px 0; }
 .rad { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .isar { justify-content: space-between; flex-wrap: nowrap; }
 
+.aktivt { border: 2px solid var(--farg); }
+.vinnare { text-align: center; border: 2px solid var(--farg); }
+.vinnarnamn { font-size: 1.8rem; font-weight: 700; overflow-wrap: anywhere; }
+
 /* Formulär. Minst 16px text, annars zoomar iPhone in när man skriver. */
 label { display: block; margin: 10px 0; }
 input, select {

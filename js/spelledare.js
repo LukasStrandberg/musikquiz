@@ -1,15 +1,20 @@
-// Spelledarsidan: skapa rundor, öppna och stänga dem, rätta och visa resultat.
+// Spelledarsidan. Den har fem vyer:
+//   start     alla sparade quiz
+//   quiz      förbered ett quiz: namn och rundor
+//   redigera  en runda med frågor och facit
+//   spela     quizet som pågår: öppna rundor, följa lag, avsluta
+//   svar      lagens svar och rättning för en runda
 import { el, rita, sakerKnapp, stallningslista } from "./hjalp.js";
 import { lyssna, spara, nyttId } from "./databas.js";
-import { RUNDTYPER, grupper, allaFalt, sorterade } from "./rundor.js";
+import { RUNDTYPER, grupper, allaFalt, rundorI } from "./rundor.js";
 import { rattaLag, antalRatt } from "./rattning.js";
 import { LOSENORD } from "./config.js";
 
 const STATUS = { vantar: "Inte öppnad", oppen: "Öppen nu", stangd: "Stängd" };
-const DELAR = ["rundor", "facit", "lag", "svar", "klar", "rattning", "visat"];
+const DELAR = ["quizar", "aktivt", "rundor", "facit", "lag", "svar", "klar", "rattning", "visat"];
 
 const data = {};              // allt från databasen, t.ex. data.rundor
-let vy = { namn: "oversikt" };
+let vy = { namn: "start" };
 
 if (sessionStorage.getItem("spelledare") === "ja") starta();
 else ritaLosenord();
@@ -43,53 +48,190 @@ function uppdatera() {
   if (DELAR.some((del) => !data[del])) return;   // allt har inte laddats än
   if (vy.namn === "redigera") return;            // rita inte över formuläret man skriver i
   if (vy.namn === "svar" && data.rundor[vy.id]) ritaSvar(vy.id);
-  else ritaOversikt();
+  else if (vy.namn === "spela" && data.aktivt.status) ritaSpela();
+  else if (vy.namn === "quiz" && data.quizar[vy.id]) ritaQuiz(vy.id);
+  else ritaStart();
 }
 
+// Exempel: byt({ namn: "quiz", id: quizId })
 function byt(nyVy) {
   vy = nyVy;
-  if (vy.namn === "redigera") ritaRedigera(vy.id);
+  if (vy.namn === "redigera") ritaRedigera(vy);
   else uppdatera();
   window.scrollTo(0, 0);
 }
 
 const knapp = (text, onclick, klass = "") => el("button", { type: "button", class: klass, onclick }, text);
+const antalText = (antal, ental, flertal) => `${antal} ${antal === 1 ? ental : flertal}`;
 
-// ---------- Översikt ----------
+// ---------- Start: alla quiz ----------
 
-function ritaOversikt() {
-  const rundor = sorterade(data.rundor);
-  const antalLag = Object.keys(data.lag).length;
-  const summa = {};
-  for (const r of rundor.filter((r) => r.status !== "vantar")) {
-    for (const [id, p] of Object.entries(resultat(r.id).poang)) summa[id] = (summa[id] || 0) + p;
+function ritaStart() {
+  const { aktivt } = data;
+  const pagar = aktivt.status === "pagar";
+  const quizar = Object.entries(data.quizar).sort(([, a], [, b]) => b.skapad - a.skapad);
+  const nyttNamn = el("input", { name: "nyttquiz", required: true, maxLength: 60, autocomplete: "off" });
+
+  async function skapa(e) {
+    e.preventDefault();
+    const namn = nyttNamn.value.trim();
+    if (!namn) return;
+    const id = nyttId();
+    await spara({ [`quizar/${id}`]: { namn, skapad: Date.now() } });
+    byt({ namn: "quiz", id });
   }
 
   rita(
     el("h1", {}, "Spelledare"),
+    aktivt.status ? el("section", { class: "kort aktivt" },
+      el("p", { class: "svag" }, pagar ? "Pågår nu" : "Senast spelat"),
+      el("h3", {}, aktivt.namn),
+      knapp(pagar ? "Fortsätt spelet" : "Visa resultat", () => byt({ namn: "spela" }))) : null,
+
+    el("h2", {}, "Mina quiz"),
+    quizar.length ? null : el("p", {}, "Inga quiz än. Skapa det första här nedanför."),
+    quizar.map(([id, q]) => {
+      const antal = rundorI(id, data.rundor).length;
+      const spelasNu = pagar && aktivt.quiz === id;
+      return el("section", { class: "kort" },
+        el("h3", {}, q.namn),
+        el("p", { class: "svag" }, antalText(antal, "runda", "rundor") +
+          (antal ? "" : ". Lägg till en runda innan du startar.")),
+        el("div", { class: "rad" },
+          spelasNu || !antal ? null : startknapp(id),
+          knapp("Redigera", () => byt({ namn: "quiz", id }), "ljus")));
+    }),
+
+    el("form", { class: "kort", onsubmit: skapa },
+      el("label", {}, "Namn på nytt quiz", nyttNamn),
+      el("button", {}, "Skapa quiz")));
+}
+
+// Att starta tömmer förra spelets lag och svar, så då krävs två tryck.
+function startknapp(id) {
+  return data.aktivt.status
+    ? sakerKnapp("Starta", () => startaQuiz(id), "Tömmer förra spelet. Tryck igen")
+    : knapp("Starta", () => startaQuiz(id));
+}
+
+async function startaQuiz(id) {
+  const andringar = {
+    lag: null, svar: null, klar: null, rattning: null, visat: null,
+    aktivt: { quiz: id, namn: data.quizar[id].namn, status: "pagar" },
+  };
+  for (const rundaId of Object.keys(data.rundor)) andringar[`rundor/${rundaId}/status`] = "vantar";
+  await spara(andringar);
+  byt({ namn: "spela" });
+}
+
+// ---------- Förbered ett quiz ----------
+
+function ritaQuiz(id) {
+  const quiz = data.quizar[id];
+  const rundor = rundorI(id, data.rundor);
+  const aktivt = data.aktivt.quiz === id;
+  const pagar = aktivt && data.aktivt.status === "pagar";
+
+  function bytNamn(e) {
+    const namn = e.target.value.trim();
+    if (!namn) { e.target.value = quiz.namn; return; }
+    const andringar = { [`quizar/${id}/namn`]: namn };
+    if (aktivt) andringar["aktivt/namn"] = namn;
+    spara(andringar);
+  }
+
+  const flyttaUpp = (i) => spara({
+    [`rundor/${rundor[i].id}/ordning`]: rundor[i - 1].ordning,
+    [`rundor/${rundor[i - 1].id}/ordning`]: rundor[i].ordning,
+  });
+
+  async function taBort() {
+    const andringar = { [`quizar/${id}`]: null };
+    for (const r of rundor) Object.assign(andringar, utanRunda(r.id));
+    if (aktivt) Object.assign(andringar, { aktivt: null, lag: null });
+    await spara(andringar);
+    byt({ namn: "start" });
+  }
+
+  rita(
+    knapp("Tillbaka", () => byt({ namn: "start" }), "ljus"),
+    el("h1", {}, quiz.namn),
+    el("label", {}, "Quizets namn", el("input", {
+      name: "quiznamn", value: quiz.namn, maxLength: 60, autocomplete: "off", onchange: bytNamn,
+    })),
     el("h2", {}, "Rundor"),
-    rundor.length ? null : el("p", {}, "Inga rundor än. Skapa den första här nedanför."),
-    rundor.map((r) => el("section", { class: "kort" },
-      el("h3", {}, r.namn),
-      el("p", { class: "svag" },
-        `${RUNDTYPER[r.typ].namn}, ${r.antal} låtar. ${STATUS[r.status]}.` +
-        (r.status === "vantar" ? "" : ` ${antalKlara(r.id)} av ${antalLag} lag har skickat in.`)),
+    rundor.length ? null : el("p", {}, "Inga rundor än."),
+    rundor.map((r, i) => el("section", { class: "kort" },
+      el("h3", {}, `${i + 1}. ${r.namn}`),
+      el("p", { class: "svag" }, `${RUNDTYPER[r.typ].namn}, ${antalText(r.antal, "låt", "låtar")}`),
       el("div", { class: "rad" },
-        r.status === "oppen"
+        knapp("Redigera", () => byt({ namn: "redigera", id: r.id, quizId: id, till: vy }), "ljus"),
+        i ? knapp("Flytta upp", () => flyttaUpp(i), "ljus") : null))),
+    knapp("Ny runda", () => byt({ namn: "redigera", id: null, quizId: id, till: vy }), "stor"),
+    el("h2", {}, pagar ? "Quizet pågår" : "Klart?"),
+    pagar
+      ? knapp("Fortsätt spelet", () => byt({ namn: "spela" }))
+      : el("div", { class: "rad" },
+          rundor.length ? startknapp(id) : null,
+          sakerKnapp("Ta bort quizet", taBort)));
+}
+
+// Ändringarna som tar bort en runda och allt som hör till den.
+const utanRunda = (id) => Object.fromEntries(
+  ["rundor", "facit", "svar", "klar", "rattning", "visat"].map((del) => [`${del}/${id}`, null]));
+
+// ---------- Spela ----------
+
+function ritaSpela() {
+  const { aktivt } = data;
+  const pagar = aktivt.status === "pagar";
+  const rundor = rundorI(aktivt.quiz, data.rundor);
+  const spelade = rundor.filter((r) => r.status !== "vantar");
+  const antalLag = Object.keys(data.lag).length;
+  const summa = {};
+  for (const r of spelade) {
+    for (const [id, p] of Object.entries(resultat(r.id).poang)) summa[id] = (summa[id] || 0) + p;
+  }
+
+  // Alla spelade rundor visas för deltagarna, så att slutresultatet stämmer.
+  function avsluta() {
+    const andringar = { "aktivt/status": "avslutat" };
+    for (const r of spelade) andringar[`visat/${r.id}`] = attVisa(r.id);
+    return spara(andringar);
+  }
+
+  rita(
+    knapp("Tillbaka", () => byt({ namn: "start" }), "ljus"),
+    el("h1", {}, aktivt.namn),
+    pagar ? null : el("p", {}, "Quizet är avslutat och deltagarna ser resultatet."),
+
+    el("h2", {}, pagar ? `Ställning (${antalText(antalLag, "lag", "lag")})` : "Resultat"),
+    antalLag ? stallningslista(data.lag, summa) : el("p", {}, "Inga lag har gått med än."),
+    antalLag && pagar ? el("p", { class: "svag" },
+      "Här räknas alla rundor. Deltagarna ser bara poäng från rundor du har visat.") : null,
+
+    el("h2", {}, "Rundor"),
+    rundor.map((r, i) => el("section", { class: "kort" },
+      el("h3", {}, `${i + 1}. ${r.namn}`),
+      el("p", { class: "svag" },
+        `${RUNDTYPER[r.typ].namn}, ${antalText(r.antal, "låt", "låtar")}. ${STATUS[r.status]}.` +
+        (r.status === "vantar" ? "" : ` ${antalKlara(r.id)} av ${antalLag} lag har skickat in.`) +
+        (pagar && data.visat[r.id] ? " Facit visas." : "")),
+      el("div", { class: "rad" },
+        !pagar ? null : r.status === "oppen"
           ? knapp("Stäng rundan", () => spara({ [`rundor/${r.id}/status`]: "stangd" }))
           : knapp(r.status === "vantar" ? "Öppna" : "Öppna igen", () => oppna(r.id)),
         knapp("Svar", () => byt({ namn: "svar", id: r.id }), "ljus"),
-        knapp("Redigera", () => byt({ namn: "redigera", id: r.id }), "ljus")))),
-    knapp("Ny runda", () => byt({ namn: "redigera", id: null }), "stor"),
+        knapp("Redigera", () => byt({ namn: "redigera", id: r.id, quizId: aktivt.quiz, till: vy }), "ljus")))),
 
-    el("h2", {}, `Lag (${antalLag})`),
-    antalLag ? stallningslista(data.lag, summa) : el("p", {}, "Inga lag har gått med än."),
-    antalLag ? el("p", { class: "svag" },
-      "Här räknas alla rundor. Deltagarna ser bara poäng från rundor du har visat.") : null,
-
-    el("h2", {}, "Börja om"),
-    el("p", { class: "svag" }, "Tar bort alla lag, svar och poäng. Rundorna och facit finns kvar."),
-    sakerKnapp("Nytt spel", nyttSpel));
+    el("h2", {}, pagar ? "Avsluta" : "Avslutade du för tidigt?"),
+    !pagar
+      ? knapp("Återuppta quizet", () => spara({ "aktivt/status": "pagar" }), "ljus")
+      : rundor.some((r) => r.status === "oppen")
+        ? el("p", { class: "svag" }, "Stäng den öppna rundan först, så att alla svar kommer med.")
+        : [el("p", { class: "svag" },
+            "Visar slutresultatet och facit för alla deltagare. Kontrollera rättningen först."),
+          sakerKnapp("Avsluta quizet", avsluta)]);
 }
 
 const antalKlara = (id) =>
@@ -105,19 +247,14 @@ function oppna(id) {
   return spara(andringar);
 }
 
-function nyttSpel() {
-  const andringar = { lag: null, svar: null, klar: null, rattning: null, visat: null };
-  for (const id of Object.keys(data.rundor)) andringar[`rundor/${id}/status`] = "vantar";
-  return spara(andringar);
-}
-
 // ---------- Skapa och redigera runda ----------
 
-function ritaRedigera(id) {
+// till är vyn man kommer tillbaka till efteråt.
+function ritaRedigera({ id, quizId, till }) {
   const gammal = id ? data.rundor[id] : null;
   const runda = gammal
     ? { ...gammal, fragor: { ...gammal.fragor } }
-    : { namn: "", typ: "kategori", antal: 5, fragor: {}, status: "vantar", ordning: Date.now() };
+    : { quiz: quizId, namn: "", typ: "kategori", antal: 5, fragor: {}, status: "vantar", ordning: Date.now() };
   const facit = { ...(id ? data.facit[id] : null) };
   const faltDel = el("div");
 
@@ -150,7 +287,7 @@ function ritaRedigera(id) {
     };
     await spara(andringar);
     if (data.visat[rundaId]) await visa(rundaId);
-    byt({ namn: "oversikt" });
+    byt(till);
   }
 
   const typval = el("select", {
@@ -180,11 +317,10 @@ function ritaRedigera(id) {
       faltDel,
       el("div", { class: "rad" },
         el("button", {}, "Spara"),
-        knapp("Avbryt", () => byt({ namn: "oversikt" }), "ljus"),
+        knapp("Avbryt", () => byt(till), "ljus"),
         id ? sakerKnapp("Ta bort", async () => {
-          await spara(Object.fromEntries(
-            ["rundor", "facit", "svar", "klar", "rattning", "visat"].map((del) => [`${del}/${id}`, null])));
-          byt({ namn: "oversikt" });
+          await spara(utanRunda(id));
+          byt(till);
         }) : null)));
 }
 
@@ -202,7 +338,8 @@ function resultat(id) {
 }
 
 // Lägger ut facit och poäng så att deltagarna ser dem.
-const visa = (id) => spara({ [`visat/${id}`]: { ...resultat(id), facit: data.facit[id] || null } });
+const attVisa = (id) => ({ ...resultat(id), facit: data.facit[id] || null });
+const visa = (id) => spara({ [`visat/${id}`]: attVisa(id) });
 
 async function andraBeslut(id, lagId, nyckel, varde) {
   await spara({ [`rattning/${id}/${lagId}/${nyckel}`]: varde });
@@ -215,7 +352,7 @@ function ritaSvar(id) {
   const lag = Object.entries(data.lag);
 
   rita(
-    knapp("Tillbaka", () => byt({ namn: "oversikt" }), "ljus"),
+    knapp("Tillbaka", () => byt({ namn: "spela" }), "ljus"),
     el("h1", {}, runda.namn),
     el("p", { class: "svag" },
       `${STATUS[runda.status]}. Tryck på Rätt eller Fel för att ändra rättningen.`),
@@ -235,7 +372,7 @@ function ritaSvar(id) {
               "bedom " + (ok ? "ratt" : "felsvar")));
         }))))),
     lag.length ? [el("h2", {}, "Poäng i rundan"), stallningslista(data.lag, poang)] : null,
-    runda.status === "stangd"
+    data.aktivt.status === "avslutat" ? null : runda.status === "stangd"
       ? (data.visat[id]
           ? knapp("Dölj facit och ställning", () => spara({ [`visat/${id}`]: null }), "stor ljus")
           : knapp("Visa facit och ställning för deltagarna", () => visa(id), "stor"))

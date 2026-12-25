@@ -30,23 +30,29 @@ export function rita(...innehall) {
 }
 
 // En knapp som måste tryckas två gånger, för saker som inte går att ångra.
-export function sakerKnapp(text, gor) {
+export function sakerKnapp(text, gor, fraga = "Säker? Tryck igen") {
   const knapp = el("button", { type: "button", class: "fara" }, text);
   let redo = false;
   knapp.onclick = () => {
     if (redo) return gor();
     redo = true;
-    knapp.textContent = "Säker? Tryck igen";
+    knapp.textContent = fraga;
     setTimeout(() => { redo = false; knapp.textContent = text; }, 4000);
   };
   return knapp;
 }
 
-// Ställningen som lista, högst poäng först. poang är t.ex. { lagId: 5 }.
-export function stallningslista(lag, poang) {
-  const rader = Object.entries(lag)
-    .map(([id, l]) => ({ namn: l.namn, poang: poang[id] || 0 }))
+// Lagen med poäng och plats, högst poäng först. Lika poäng ger samma plats.
+// poang är t.ex. { lagId: 5 }.
+export function placeringar(lag, poang) {
+  const lista = Object.entries(lag)
+    .map(([id, l]) => ({ id, namn: l.namn, poang: poang[id] || 0 }))
     .sort((a, b) => b.poang - a.poang);
+  for (const l of lista) l.plats = 1 + lista.filter((x) => x.poang > l.poang).length;
+  return lista;
+}
+
+export function stallningslista(lag, poang) {
   return el("ol", { class: "stallning" },
-    rader.map((r) => el("li", {}, `${r.namn}: ${r.poang} p`)));
+    placeringar(lag, poang).map((l) => el("li", { value: l.plats }, `${l.namn}: ${l.poang} p`)));
 }

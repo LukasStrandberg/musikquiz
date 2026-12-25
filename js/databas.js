@@ -1,13 +1,17 @@
 // All kontakt med Firebase går genom den här filen.
 //
 // Så här ligger datan i databasen (syns i Firebase under Realtime Database):
-//   quiz/rundor/{runda}          namn, typ, antal, fragor, status, ordning
+//   quiz/quizar/{quiz}           namn och skapad, för varje sparat quiz
+//   quiz/aktivt                  quizet som spelas: quiz, namn, status (pagar/avslutat)
+//   quiz/rundor/{runda}          quiz, namn, typ, antal, fragor, status, ordning
 //   quiz/facit/{runda}           rätt svar per fält
 //   quiz/lag/{lag}               namn
 //   quiz/svar/{runda}/{lag}      lagets svar per fält
 //   quiz/klar/{runda}/{lag}      true när laget har skickat in
 //   quiz/rattning/{runda}/{lag}  spelledarens egna beslut per fält
 //   quiz/visat/{runda}           facit och poäng som deltagarna får se
+//
+// lag, svar, klar, rattning och visat gäller quizet som spelas och töms när ett quiz startas.
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getDatabase, ref, onValue, get, update, push }

@@ -8,7 +8,7 @@ En enkel sida där lag svarar på ett musikquiz från mobilen. Musiken spelas se
 | --- | --- |
 | `index.html` | Startsidan |
 | `deltagare.html`, `js/deltagare.js` | Lagens sida |
-| `spelledare.html`, `js/spelledare.js` | Skapa, öppna och rätta rundor |
+| `spelledare.html`, `js/spelledare.js` | Skapa quiz, starta dem, rätta och avsluta |
 | `js/config.js` | Lösenord och uppgifter från Firebase |
 | `js/rundor.js` | Rundtyperna och vilka svar de har |
 | `js/rattning.js` | Automatisk rättning |
@@ -25,8 +25,16 @@ Kör detta i mappen och öppna sedan http://localhost:8000:
 
 Sidan använder samma databas som den riktiga sidan.
 
+## Så spelar du
+
+1. Skapa ett quiz och lägg till rundor. Det sparas tills du tar bort det.
+2. Tryck Starta. Då töms förra spelets lag och svar, och deltagarna kan gå med.
+3. Öppna en runda i taget, stäng den, kontrollera rättningen och visa facit.
+4. Tryck Avsluta quizet. Då ser alla deltagare slutresultatet.
+
 ## Felsökning
 
+0. Har sidan nyss ändrats kan mobilen ha kvar den gamla. Vänta tio minuter och ladda om.
 1. Läs det röda meddelandet högst upp på sidan.
 2. Tryck F12 i webbläsaren och välj Console för att se vilken fil och rad felet gäller.
 3. Titta i Firebase under Realtime Database, där syns alla rundor och svar.
