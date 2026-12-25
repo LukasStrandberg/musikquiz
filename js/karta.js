@@ -1,5 +1,6 @@
 // Kartan i rundtypen "Plats". Ritas med biblioteket Leaflet (lib/leaflet)
-// och kartbilder från OpenStreetMap.
+// och kartbilder från OpenStreetMap. Deltagarna får en blank karta med bara
+// landgränser när de gissar. Den ritas från lib/varldskarta.json.
 //
 // En plats sparas som text med latitud och longitud, t.ex. "59.3293,18.0686".
 import { el } from "./hjalp.js";
@@ -33,7 +34,7 @@ export function avstandText(svar, facit) {
 
 // Skapar en karta. Den startar först när rutan syns, för Leaflet behöver
 // veta hur stor den är (facit ligger t.ex. dolt tills man öppnar det).
-function skapaKarta(nar) {
+function skapaKarta(nar, blank = false) {
   const ruta = el("div", { class: "karta" });
   let karta, startar = false;
   new ResizeObserver(async () => {
@@ -41,10 +42,18 @@ function skapaKarta(nar) {
     if (startar || !ruta.clientWidth) return;
     startar = true;
     const L = await import("../lib/leaflet/leaflet-src.esm.js");
+    const varld = blank ? await hamtaVarld() : null;
     if (!ruta.isConnected) return;
-    karta = L.map(ruta, { scrollWheelZoom: false, worldCopyJump: true, trackResize: false, minZoom: 1 })
+    karta = L.map(ruta, { scrollWheelZoom: false, worldCopyJump: true, trackResize: false, minZoom: 1, preferCanvas: true })
       .setView([30, 10], 1);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    if (blank) {
+      karta.setMaxZoom(8);
+      L.geoJSON(varld, {
+        interactive: false,
+        style: { color: "#8a8f7c", weight: 1, fillColor: "#f4f1e4", fillOpacity: 1 },
+        attribution: "Natural Earth",
+      }).addTo(karta);
+    } else L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(karta);
@@ -53,8 +62,13 @@ function skapaKarta(nar) {
   return ruta;
 }
 
+// Landgränserna hämtas en gång och delas av alla kartor på sidan.
+let varldskarta;
+const hamtaVarld = () => (varldskarta ??= fetch("lib/varldskarta.json").then((svar) => svar.json()));
+
 // Karta där man trycker för att sätta ut eller flytta en pin.
-export function valjPlats(plats, andrat) {
+// blank betyder att inga platsnamn visas.
+export function valjPlats(plats, andrat, blank = false) {
   const text = el("p", { class: "svag" }, plats ? "Pinnen är utsatt. Tryck för att flytta den."
     : "Tryck på kartan för att sätta ut en pin. Zooma med + och −.");
   const ruta = skapaKarta((L, karta) => {
@@ -75,7 +89,7 @@ export function valjPlats(plats, andrat) {
       karta.setView(tolka(plats), 5);
     }
     karta.on("click", (e) => spara(e.latlng));
-  });
+  }, blank);
   return el("div", {}, ruta, text);
 }
 

@@ -91,9 +91,19 @@ legend { font-weight: 600; }
 .gissningar { padding: 0; list-style: none; font-size: 1.1rem; overflow-wrap: anywhere; }
 
 /* Karta */
-.karta { height: 300px; border: 1px solid var(--kant); border-radius: 8px; z-index: 0; }
+.karta { height: 300px; background: #bcd9e8; border: 1px solid var(--kant); border-radius: 8px; z-index: 0; }
 .leaflet-tooltip { font: inherit; font-size: 0.85rem; font-weight: 600; padding: 2px 6px; }
 .facitpin { color: var(--ratt); }
+
+/* Teckning */
+.teckning { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--kant); border-radius: 8px; }
+.ritbar { touch-action: none; cursor: crosshair; }
+.verktyg { margin: 10px 0; }
+.farg { width: 33px; height: 33px; padding: 0; border: 1px solid #888; border-radius: 50%; }
+.farg[aria-pressed="true"] { outline: 3px solid var(--farg); outline-offset: 2px; }
+.storlek { padding: 7px 12px; }
+.storlek[aria-pressed="true"] { color: #fff; background: var(--farg); }
+.poang { min-width: 44px; padding: 9px 0; }
 
 /* Rättning */
 .svar { border-top: 1px solid var(--kant); padding: 8px 0; overflow-wrap: anywhere; }

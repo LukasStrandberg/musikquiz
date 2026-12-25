@@ -49,8 +49,10 @@ export function arRatt(svar = "", facit = "") {
 // Rättar ett lags runda. beslut är spelledarens egna ändringar.
 // Ger poäng per fält, t.ex. { lat1_titel: 1, lat1_artist: 0, lat1_plats: 3 }.
 export function rattaLag(runda, facit = {}, svar = {}, beslut = {}) {
-  return Object.fromEntries(allaFalt(runda).map(({ nyckel, karta }) => {
-    const auto = karta ? platspoang(svar[nyckel], facit[nyckel]) : arRatt(svar[nyckel], facit[nyckel]);
+  return Object.fromEntries(allaFalt(runda).map(({ nyckel, sort }) => {
+    const auto = sort === "teckning" ? 0         // bara spelledaren ger poäng
+      : sort === "karta" ? platspoang(svar[nyckel], facit[nyckel])
+        : arRatt(svar[nyckel], facit[nyckel]);
     return [nyckel, Number(beslut[nyckel] ?? auto)];
   }));
 }

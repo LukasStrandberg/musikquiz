@@ -10,6 +10,7 @@ import { RUNDTYPER, grupper, allaFalt, rundorI, beskrivning, harFragor } from ".
 import { rattaLag, summera } from "./rattning.js";
 import { ARTISTER, albumnamn, rattaAlbum, fordelaPoang } from "./album.js";
 import { valjPlats, visaPlatser, avstandText } from "./karta.js";
+import { visaTeckning } from "./teckning.js";
 import { LOSENORD } from "./config.js";
 
 const STATUS = { vantar: "Inte öppnad", oppen: "Öppen nu", stangd: "Stängd" };
@@ -284,8 +285,9 @@ function ritaRedigera({ id, quizId, till }) {
 
   // Ritas om när typ eller antal ändras. Det som redan är ifyllt följer med.
   function ritaFalt() {
-    antalDel.hidden = runda.typ === "album";
+    antalDel.hidden = !RUNDTYPER[runda.typ].perLat.length;
     if (runda.typ === "album") return faltDel.replaceChildren(...ritaAlbumval());
+    if (runda.typ === "teckning") return faltDel.replaceChildren(ritaTeckningsval());
     faltDel.replaceChildren(...grupper(runda).map((g, i) => el("section", { class: "kort" },
       el("h3", {}, g.rubrik),
       harFragor(runda)
@@ -294,13 +296,23 @@ function ritaRedigera({ id, quizId, till }) {
             oninput: (e) => { runda.fragor["lat" + (i + 1)] = e.target.value; },
           }))
         : null,
-      g.falt.map((f) => f.karta ? [
+      g.falt.map((f) => f.sort === "karta" ? [
         el("p", {}, "Facit: " + f.etikett),
         valjPlats(facit[f.nyckel], (plats) => { facit[f.nyckel] = plats; }),
       ] : el("label", {}, "Facit: " + f.etikett, el("input", {
         name: f.nyckel, value: facit[f.nyckel] || "", autocomplete: "off",
         oninput: (e) => { facit[f.nyckel] = e.target.value; },
       }))))));
+  }
+
+  function ritaTeckningsval() {
+    return el("section", { class: "kort" },
+      el("p", { class: "svag" },
+        `Deltagarna ser: "${RUNDTYPER.teckning.fraga}" Du ger 0–5 poäng per teckning.`),
+      el("label", {}, "Album och artist (visas i facit)", el("input", {
+        name: "teckning", value: facit.teckning || "", autocomplete: "off",
+        oninput: (e) => { facit.teckning = e.target.value; },
+      })));
   }
 
   // Val av artister och tid för Rabbla album.
@@ -415,11 +427,11 @@ const albumsvar = (id, lagId) =>
   rattaAlbum(data.rundor[id], data.svar[id]?.[lagId]?.album, data.rattning[id]?.[lagId]);
 
 // Lägger ut facit och poäng så att deltagarna ser dem.
-const attVisa = (id) => ({ ...resultat(id), facit: data.facit[id] || null, platser: platser(id) });
+const attVisa = (id) => ({ ...resultat(id), facit: data.facit[id] || null, delade: delade(id) });
 
-// Lagens pinnar, så att alla lag kan se dem på facitkartan.
-function platser(id) {
-  const falt = allaFalt(data.rundor[id]).filter((f) => f.karta);
+// Lagens pinnar och teckningar, som alla lag får se i facit.
+function delade(id) {
+  const falt = allaFalt(data.rundor[id]).filter((f) => f.sort);
   return Object.fromEntries(Object.keys(data.lag).map((lagId) => [lagId,
     Object.fromEntries(falt.map((f) => [f.nyckel, data.svar[id]?.[lagId]?.[f.nyckel] || null]))]));
 }
@@ -445,7 +457,8 @@ function ritaSvar(id) {
     grupper(runda).map((g) => el("section", { class: "kort" },
       el("h3", {}, g.rubrik),
       g.fraga ? el("p", {}, g.fraga) : null,
-      g.falt.map((f) => f.karta ? ritaPlatssvar(id, f, lag, ratt) : el("div", {},
+      g.falt.map((f) => f.sort === "karta" ? ritaPlatssvar(id, f, lag, ratt)
+        : f.sort === "teckning" ? ritaTeckningssvar(id, lag, ratt) : el("div", {},
         el("p", {}, el("span", { class: "svag" }, f.etikett.replace("?", "") + ": "),
           el("strong", {}, data.facit[id]?.[f.nyckel] || "facit saknas")),
         lag.map(([lagId, l]) => {
@@ -494,5 +507,22 @@ function ritaPlatssvar(id, falt, lag, ratt) {
         el("div", {}, el("div", { class: "svag" }, l.namn), avstandText(svar(lagId), facit)),
         knapp(`${poang} p`, () => andraBeslut(id, lagId, falt.nyckel, (poang + 1) % 4),
           "bedom " + (poang ? "ratt" : "felsvar")));
+    }));
+}
+
+// Lagens teckningar med knappar för 0 till 5 poäng.
+function ritaTeckningssvar(id, lag, ratt) {
+  return el("div", {},
+    el("p", {}, el("span", { class: "svag" }, "Albumet: "),
+      el("strong", {}, data.facit[id]?.teckning || "facit saknas")),
+    lag.map(([lagId, l]) => {
+      const teckning = data.svar[id]?.[lagId]?.teckning;
+      const bedomd = data.rattning[id]?.[lagId]?.teckning !== undefined;
+      return el("div", { class: "svar" },
+        el("p", {}, l.namn + (bedomd ? "" : " (inte bedömd än)")),
+        teckning ? visaTeckning(teckning) : el("p", { class: "svag" }, "Ingen teckning"),
+        el("div", { class: "rad verktyg" }, [0, 1, 2, 3, 4, 5].map((p) =>
+          knapp(String(p), () => andraBeslut(id, lagId, "teckning", p),
+            "poang" + (bedomd && ratt[lagId].teckning === p ? "" : " ljus")))));
     }));
 }

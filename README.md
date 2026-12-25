@@ -13,6 +13,8 @@ En enkel sida där lag svarar på ett musikquiz från mobilen. Musiken spelas se
 | `js/rundor.js` | Rundtyperna och vilka svar de har |
 | `js/album.js` | Artister och album till Rabbla album, och hur den ger poäng |
 | `js/karta.js` | Kartan i Plats-rundan, och poängen för avstånd |
+| `js/teckning.js` | Ritytan för albumomslag |
+| `lib/varldskarta.json` | Landgränser till den blanka kartan (Natural Earth, fri att använda) |
 | `lib/leaflet` | Färdigt kartbibliotek, ändra inget här |
 | `js/rattning.js` | Automatisk rättning |
 | `js/databas.js` | Kontakt med Firebase, och hur datan är ordnad |

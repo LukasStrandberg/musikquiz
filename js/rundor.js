@@ -2,6 +2,8 @@
 //
 // perLat: fälten som ska fyllas i för varje låt
 // extra:  fält som bara finns en gång i rundan
+// Varje fält är [nyckel, etikett, sort]. Sorten "karta" är en pin (se karta.js)
+// och "teckning" är en rityta (se teckning.js). Utan sort är svaret text.
 
 import { artistnamn } from "./album.js";
 
@@ -24,11 +26,16 @@ export const RUNDTYPER = {
     perLat: [["titel", "Låtnamn"], ["artist", "Artist"], ["svar", "Svar på frågan"]],
     extra: [],
   },
-  // "karta" betyder att svaret är en pin i stället för text, se karta.js.
   plats: {
     namn: "Plats på karta",
     perLat: [["titel", "Låtnamn"], ["artist", "Artist"], ["plats", "Plats på kartan", "karta"]],
     extra: [],
+  },
+  teckning: {
+    namn: "Rita albumomslag",
+    perLat: [],
+    extra: [["teckning", "Er teckning", "teckning"]],
+    fraga: "Lyssna på musiken och rita albumets omslag så bra ni kan.",
   },
   // Har inga fasta fält. Reglerna finns i album.js.
   album: { namn: "Rabbla album", perLat: [], extra: [] },
@@ -40,22 +47,21 @@ export const harFragor = (runda) => runda.typ === "fraga" || runda.typ === "plat
 // Delar upp rundan i grupper med fält: en grupp per låt och en för extrafält.
 // Fältens nycklar blir t.ex. "lat1_titel" och är samma i svar, facit och rättning.
 export function grupper(runda) {
-  if (runda.typ === "album") return [];
   const typ = RUNDTYPER[runda.typ];
   const lista = [];
-  for (let i = 1; i <= runda.antal; i++) {
+  for (let i = 1; typ.perLat.length && i <= runda.antal; i++) {
     lista.push({
       rubrik: "Låt " + i,
       fraga: harFragor(runda) ? runda.fragor?.["lat" + i] || "" : "",
       falt: typ.perLat.map(([namn, etikett, sort]) =>
-        ({ nyckel: `lat${i}_${namn}`, etikett, karta: sort === "karta" })),
+        ({ nyckel: `lat${i}_${namn}`, etikett, sort })),
     });
   }
   if (typ.extra.length) {
     lista.push({
       rubrik: "Hela rundan",
-      fraga: "",
-      falt: typ.extra.map(([nyckel, etikett]) => ({ nyckel, etikett })),
+      fraga: typ.fraga || "",
+      falt: typ.extra.map(([nyckel, etikett, sort]) => ({ nyckel, etikett, sort })),
     });
   }
   return lista;
@@ -66,6 +72,7 @@ export const allaFalt = (runda) => grupper(runda).flatMap((g) => g.falt);
 // Kort beskrivning för spelledaren.
 export function beskrivning(runda) {
   if (runda.typ === "album") return `Rabbla album: ${artistnamn(runda)}, ${runda.tid} sekunder`;
+  if (runda.typ === "teckning") return RUNDTYPER.teckning.namn;
   return `${RUNDTYPER[runda.typ].namn}, ${runda.antal} ${runda.antal === 1 ? "låt" : "låtar"}`;
 }
 

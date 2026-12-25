@@ -4,6 +4,7 @@ import { lyssna, las, spara, nyttId, nu } from "./databas.js";
 import { grupper, rundorI } from "./rundor.js";
 import { ARTISTER, albumnamn, artistnamn, rattaAlbum } from "./album.js";
 import { valjPlats, visaPlatser, avstandText } from "./karta.js";
+import { ritYta, visaTeckning } from "./teckning.js";
 import { forenkla } from "./rattning.js";
 
 let aktivt, rundor, lag, visat;                  // fylls på från databasen
@@ -122,10 +123,10 @@ async function ritaRunda(runda) {
       grupper(runda).map((g) => el("section", { class: "kort" },
         el("h3", {}, g.rubrik),
         g.fraga ? el("p", {}, g.fraga) : null,
-        g.falt.map((f) => f.karta ? [
+        g.falt.map((f) => f.sort === "karta" ? [
           el("p", {}, f.etikett),
-          valjPlats(svar[f.nyckel], (plats) => andrat(f.nyckel, plats)),
-        ] : el("label", {}, f.etikett,
+          valjPlats(svar[f.nyckel], (plats) => andrat(f.nyckel, plats), true),
+        ] : f.sort === "teckning" ? ritYta(svar[f.nyckel], (text) => andrat(f.nyckel, text)) : el("label", {}, f.etikett,
           el("input", {
             name: f.nyckel, value: svar[f.nyckel] || "", maxLength: 200,
             autocomplete: "off", spellcheck: false,
@@ -263,6 +264,7 @@ async function hamtaResultat() {
 }
 
 function ritaFacit(runda, resultat, svar) {
+  if (runda.typ === "teckning") return ritaTeckningsfacit(runda, resultat);
   const ratt = resultat.ratt?.[lagId] || {};
   return el("details", { class: "kort" },
     el("summary", {}, `Facit: ${runda.namn}` + (lag[lagId] ? ` (${visaPoang(resultat.poang?.[lagId] || 0)} p)` : "")),
@@ -272,13 +274,24 @@ function ritaFacit(runda, resultat, svar) {
       g.fraga ? el("p", {}, g.fraga) : null,
       g.falt.map((f) => el("div", { class: "svar" },
         el("div", { class: "svag" }, f.etikett),
-        f.karta ? visaPlatser(resultat.facit?.[f.nyckel], Object.entries(lag).map(([id, l]) =>
-          ({ namn: l.namn, plats: resultat.platser?.[id]?.[f.nyckel] })))
+        f.sort === "karta" ? visaPlatser(resultat.facit?.[f.nyckel], Object.entries(lag).map(([id, l]) =>
+          ({ namn: l.namn, plats: resultat.delade?.[id]?.[f.nyckel] })))
           : el("div", {}, resultat.facit?.[f.nyckel] || "–"),
         lag[lagId] ? el("div", { class: ratt[f.nyckel] ? "gron" : "rod" },
-          f.karta
+          f.sort === "karta"
             ? `${ratt[f.nyckel] ? "✓" : "✗"} ${ratt[f.nyckel] || 0} p, ${avstandText(svar[f.nyckel], resultat.facit?.[f.nyckel])}`
             : `${ratt[f.nyckel] ? "✓" : "✗"} Ert svar: ${svar[f.nyckel] || "inget"}`) : null)))));
+}
+
+// Alla lags teckningar, bäst poäng först.
+function ritaTeckningsfacit(runda, resultat) {
+  return el("section", { class: "kort" },
+    el("h3", {}, runda.namn),
+    resultat.facit?.teckning ? el("p", {}, "Albumet: " + resultat.facit.teckning) : null,
+    placeringar(lag, resultat.poang || {}).map((l) => el("div", { class: "svar" },
+      el("p", {}, `${l.namn}: ${l.poang} p`),
+      resultat.delade?.[l.id]?.teckning
+        ? visaTeckning(resultat.delade[l.id].teckning) : el("p", { class: "svag" }, "Ingen teckning"))));
 }
 
 function ritaAlbumfacit(runda, resultat, svar) {
