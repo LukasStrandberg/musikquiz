@@ -13,7 +13,7 @@ export const FARGER = {
   orange: ["Orange", "#f7a261", "#dc7f39", "#7d3c0d"],
 };
 
-// bak ritas bakom Glorp och fram ritas framför honom. Antennerna är alltid bakom
+// fram ritas framför Glorp. PALS och SKUGGA byts mot hans färger. Antennerna är alltid bakom
 // huvudet, så att de sticker upp ovanför mössor och hjälmar.
 export const SAKER = {
   ingen: { namn: "Inget" },
@@ -44,10 +44,14 @@ export const SAKER = {
       <path d="M262 358 L322 346 L336 400 L270 400Z" fill="#a82f1b"/>
       <g fill="#f2b233"><path d="M92 362 L112 369 L106 402 L84 398Z"/><path d="M176 374 L198 375 L198 408 L174 407Z"/><path d="M267 380 L330 370 L333 384 L269 393Z"/></g>`,
   },
-  stavar: {
-    namn: "Stavar",
-    bak: `<g stroke-linecap="round"><path d="M34 74 L316 384 M366 74 L84 384" stroke="#43210f" stroke-width="11"/>
-      <path d="M28 66 L62 104 M372 66 L338 104" stroke="#c33d26" stroke-width="24"/></g>`,
+  skidor: {
+    namn: "Skidor",
+    fram: `<g transform="translate(122 408) rotate(-20)">
+      <path d="M-25 20 L-25 -292 C-25 -318 -20 -330 -14 -334 C-8 -330 -3 -318 -3 -292 L-3 20Z" fill="#c33d26" stroke="#fff6e0" stroke-width="4"/><path d="M-23 -262 L-23 -292 C-23 -314 -19 -326 -14 -330 C-9 -326 -5 -314 -5 -292 L-5 -262Z" fill="#f2b233"/><rect x="-21" y="-160" width="14" height="46" rx="4" fill="#43210f"/>
+      <path d="M3 20 L3 -292 C3 -318 8 -330 14 -334 C20 -330 25 -318 25 -292 L25 20Z" fill="#c33d26" stroke="#fff6e0" stroke-width="4"/><path d="M5 -262 L5 -292 C5 -314 9 -326 14 -330 C19 -326 23 -314 23 -292 L23 -262Z" fill="#f2b233"/><rect x="7" y="-160" width="14" height="46" rx="4" fill="#43210f"/></g>
+      <path d="M186 402 C160 372 130 358 96 352" fill="none" stroke="SKUGGA" stroke-width="58" stroke-linecap="round"/>
+      <path d="M186 402 C160 372 130 358 96 352" fill="none" stroke="PALS" stroke-width="48" stroke-linecap="round"/>
+      <path d="M76 344 L90 347 M75 358 L89 358" stroke="SKUGGA" stroke-width="5" stroke-linecap="round"/>`,
   },
 };
 
@@ -82,12 +86,11 @@ const MINER = {
 // Ger ett SVG-element. Exempel: glorp({ farg: "bla", sak: "mossa" }, "nojd")
 export function glorp({ farg, sak } = {}, min = "misstanksam") {
   const [, pals, skugga, nos] = FARGER[farg] || FARGER.gron;
-  const { bak = "", fram = "" } = sak === "horlurar" ? HORLURAR : SAKER[sak] || SAKER.ingen;
-  const synligPanna = !fram || sak === "halsduk" || sak === "horlurar";
+  const { fram = "" } = sak === "horlurar" ? HORLURAR : SAKER[sak] || SAKER.ingen;
+  const synligPanna = !["goggles", "mossa", "hjalm"].includes(sak);
   const [ogon, mun] = MINER[min];
   const mall = document.createElement("template");
-  mall.innerHTML = `<svg class="glorp" viewBox="0 0 400 400" overflow="visible" aria-hidden="true">
-    ${bak}
+  mall.innerHTML = `<svg class="glorp" viewBox="0 0 400 400" overflow="visible" style="clip-path: inset(-10% -10% 0)" aria-hidden="true">
     <g fill="${pals}">
       <path d="M84 170 C108 130 116 90 117 44 L135 44 C136 90 146 128 172 160Z"/><circle cx="126" cy="34" r="21"/>
       <path d="M214 160 C238 124 246 84 246 36 L264 36 C265 84 276 124 304 164Z"/><circle cx="255" cy="26" r="20"/>
@@ -100,7 +103,7 @@ export function glorp({ farg, sak } = {}, min = "misstanksam") {
     ${ogon}
     <path fill="${nos}" d="M229 283 C238 278 256 278 265 283 C263 294 254 302 247 302 C240 302 231 294 229 283Z"/>
     ${mun.replaceAll("FARG", nos)}
-    ${fram}
+    ${fram.replaceAll("PALS", pals).replaceAll("SKUGGA", skugga)}
   </svg>`;
   return mall.content.firstElementChild;
 }
