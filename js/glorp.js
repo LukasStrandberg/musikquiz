@@ -13,7 +13,7 @@ export const FARGER = {
   orange: ["Orange", "#f7a261", "#dc7f39", "#7d3c0d"],
 };
 
-// fram ritas framför Glorp. PALS och SKUGGA byts mot hans färger. Antennerna är alltid bakom
+// fram ritas framför Glorp. Antennerna är alltid bakom
 // huvudet, så att de sticker upp ovanför mössor och hjälmar.
 export const SAKER = {
   ingen: { namn: "Inget" },
@@ -46,12 +46,9 @@ export const SAKER = {
   },
   skidor: {
     namn: "Skidor",
-    fram: `<g transform="translate(122 408) rotate(-20)">
+    fram: `<g transform="translate(114 412) rotate(-18) scale(1.22)">
       <path d="M-25 20 L-25 -292 C-25 -318 -20 -330 -14 -334 C-8 -330 -3 -318 -3 -292 L-3 20Z" fill="#c33d26" stroke="#fff6e0" stroke-width="4"/><path d="M-23 -262 L-23 -292 C-23 -314 -19 -326 -14 -330 C-9 -326 -5 -314 -5 -292 L-5 -262Z" fill="#f2b233"/><rect x="-21" y="-160" width="14" height="46" rx="4" fill="#43210f"/>
-      <path d="M3 20 L3 -292 C3 -318 8 -330 14 -334 C20 -330 25 -318 25 -292 L25 20Z" fill="#c33d26" stroke="#fff6e0" stroke-width="4"/><path d="M5 -262 L5 -292 C5 -314 9 -326 14 -330 C19 -326 23 -314 23 -292 L23 -262Z" fill="#f2b233"/><rect x="7" y="-160" width="14" height="46" rx="4" fill="#43210f"/></g>
-      <path d="M186 402 C160 372 130 358 96 352" fill="none" stroke="SKUGGA" stroke-width="58" stroke-linecap="round"/>
-      <path d="M186 402 C160 372 130 358 96 352" fill="none" stroke="PALS" stroke-width="48" stroke-linecap="round"/>
-      <path d="M76 344 L90 347 M75 358 L89 358" stroke="SKUGGA" stroke-width="5" stroke-linecap="round"/>`,
+      <path d="M3 20 L3 -292 C3 -318 8 -330 14 -334 C20 -330 25 -318 25 -292 L25 20Z" fill="#c33d26" stroke="#fff6e0" stroke-width="4"/><path d="M5 -262 L5 -292 C5 -314 9 -326 14 -330 C19 -326 23 -314 23 -292 L23 -262Z" fill="#f2b233"/><rect x="7" y="-160" width="14" height="46" rx="4" fill="#43210f"/></g>`,
   },
 };
 
@@ -90,20 +87,20 @@ export function glorp({ farg, sak } = {}, min = "misstanksam") {
   const synligPanna = !["goggles", "mossa", "hjalm"].includes(sak);
   const [ogon, mun] = MINER[min];
   const mall = document.createElement("template");
-  mall.innerHTML = `<svg class="glorp" viewBox="0 0 400 400" overflow="visible" style="clip-path: inset(-10% -10% 0)" aria-hidden="true">
+  mall.innerHTML = `<svg class="glorp" viewBox="0 0 400 400" overflow="visible" style="clip-path: inset(-12% -12% 0)" aria-hidden="true">
     <g fill="${pals}">
       <path d="M84 170 C108 130 116 90 117 44 L135 44 C136 90 146 128 172 160Z"/><circle cx="126" cy="34" r="21"/>
       <path d="M214 160 C238 124 246 84 246 36 L264 36 C265 84 276 124 304 164Z"/><circle cx="255" cy="26" r="20"/>
     </g>
     <path fill="${pals}" d="M16 400 C32 372 30 345 26 312 L10 306 L23 292 L7 282 L22 270 L21 238 C7 214 5 196 13 187 C22 177 40 178 58 180 C80 132 126 107 178 105 L184 94 L194 104 L205 91 L211 105 C268 107 314 132 341 181 C357 178 374 178 381 188 C389 200 382 220 367 238 L368 270 L383 282 L367 292 L380 306 L363 314 C360 346 366 374 388 400Z"/>
-    <path fill="${skugga}" d="M16 400 C32 372 30 345 26 312 C70 366 130 384 200 384 C274 384 330 362 363 314 C360 346 366 374 388 400Z"/>
-    <path fill="${skugga}" opacity="0.45" d="M247 262 C284 264 314 292 312 322 C308 354 276 366 244 366 C210 366 178 354 180 324 C182 292 212 262 247 262Z"/>
-    <path fill="none" stroke="${skugga}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M30 206 C36 216 40 224 42 236 M365 206 C359 216 356 224 354 236 M126 276 C142 283 160 283 174 277 M284 276 C296 282 310 281 320 275"/>
+    <path fill="${skugga}" opacity="0.7" d="M16 400 C32 372 30 345 26 312 C54 352 112 382 216 385 C150 389 112 392 88 400Z"/>
+    <path fill="none" stroke="${skugga}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M30 206 C36 216 40 224 42 236 M365 206 C359 216 356 224 354 236"/>
     <path fill="none" stroke="${synligPanna ? skugga : "none"}" stroke-width="7" stroke-linecap="round" d="M160 128 C170 150 174 172 174 194 M200 124 L200 172 M240 128 C230 150 226 172 226 194"/>
     ${ogon}
     <path fill="${nos}" d="M229 283 C238 278 256 278 265 283 C263 294 254 302 247 302 C240 302 231 294 229 283Z"/>
     ${mun.replaceAll("FARG", nos)}
-    ${fram.replaceAll("PALS", pals).replaceAll("SKUGGA", skugga)}
+    <path fill="none" stroke="${nos}" stroke-width="4" stroke-linecap="round" opacity="0.75" d="M182 296 C158 288 130 284 104 285 M178 308 C152 305 126 306 100 311 M182 320 C160 322 138 328 116 338 M312 296 C332 288 356 283 382 283 M316 308 C338 305 360 306 386 310 M312 320 C332 322 352 328 374 337"/>
+    ${fram}
   </svg>`;
   return mall.content.firstElementChild;
 }
