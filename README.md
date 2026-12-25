@@ -10,7 +10,7 @@ En sida där lag svarar på ett musikquiz från mobilen. Musiken spelas separat.
 | `deltagare.html`, `js/deltagare.js` | Lagens sida |
 | `spelledare.html`, `js/spelledare.js` | Skapa quiz, starta dem, rätta och avsluta |
 | `storskarm.html`, `js/storskarm.js`, `storskarm.css` | Storskärmen för tv eller dator |
-| `js/musik.js`, `musik/` | Musiken på storskärmen. `glorp.py` gör låten `glorp.mp3` |
+| `js/musik.js`, `musik/` | Musiken på storskärmen. Varje `.mp3` görs av `.py`-filen med samma namn |
 | `js/config.js` | Lösenord och uppgifter från Firebase |
 | `js/rundor.js` | Rundtyperna och vilka svar de har |
 | `js/album.js` | Artister och album till Rabbla album, och hur den ger poäng |

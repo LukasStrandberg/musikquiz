@@ -11,6 +11,7 @@ import { rattaLag, summera } from "./rattning.js";
 import { ARTISTER, albumnamn, rattaAlbum, fordelaPoang } from "./album.js";
 import { valjPlats, visaPlatser, avstandText } from "./karta.js";
 import { visaTeckning } from "./teckning.js";
+import { LATAR, valdLat } from "./musik.js";
 import { LOSENORD } from "./config.js";
 
 const STATUS = { vantar: "Inte öppnad", oppen: "Öppen nu", stangd: "Stängd" };
@@ -270,9 +271,18 @@ const finnsStorskarm = () => Object.keys(data.storskarm).length > 0;
 const storskarmslank = () => el("p", { class: "svag" },
   finnsStorskarm() ? "Storskärmen är öppen. " : "",
   el("a", { href: "storskarm.html", target: "_blank" }, finnsStorskarm() ? "Öppna en till" : "Öppna storskärm"),
-  finnsStorskarm() ? el("span", { class: "rad" }, data.ljud.av
-    ? knapp("Sätt på musiken", () => spara({ ljud: null }), "ljus")
-    : knapp("Stäng av musiken", () => spara({ "ljud/av": true }), "ljus")) : null);
+  finnsStorskarm() ? ritaMusikval() : null);
+
+function ritaMusikval() {
+  if (data.ljud.av) {
+    return el("span", { class: "rad" }, knapp("Sätt på musiken", () => spara({ "ljud/av": null }), "ljus"));
+  }
+  const vald = valdLat(data.ljud);
+  const andra = Object.keys(LATAR).find((lat) => lat !== vald);
+  return el("span", { class: "rad" },
+    knapp("Stäng av musiken", () => spara({ "ljud/av": true }), "ljus"),
+    knapp(`Byt låt till ${LATAR[andra].namn}`, () => spara({ "ljud/lat": andra }), "ljus"));
+}
 
 // Om storskärmen hänger sig går det att släppa resultatet till mobilerna ändå.
 function ritaSlutlage() {

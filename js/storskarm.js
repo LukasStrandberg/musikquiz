@@ -8,7 +8,7 @@ import { visaTeckning } from "./teckning.js";
 import { glorp } from "./glorp.js";
 import { replik } from "./repliker.js";
 import { konfetti } from "./konfetti.js";
-import { slaPaLjud, spelaMusik } from "./musik.js";
+import { slaPaLjud, spelaMusik, valdLat } from "./musik.js";
 import qrkod from "../lib/qrkod/qrcode.js";
 
 const DELAR = ["aktivt", "rundor", "lag", "klar", "visat", "rattning", "skarm", "ljud"];
@@ -26,7 +26,7 @@ function uppdatera() {
   // Musik hela tiden utom under en runda, om spelledaren inte har stängt av den.
   const rundaPagar = aktivt.status === "pagar"
     && rundorI(aktivt.quiz, data.rundor).some((r) => r.status === "oppen");
-  spelaMusik(!rundaPagar && !data.ljud.av);
+  spelaMusik(rundaPagar || data.ljud.av ? "" : valdLat(data.ljud)).catch(musikfel);
 
   if (!aktivt.status) return ritaOmNytt("start", ritaStart);
   if (aktivt.status === "avslutat") {
@@ -268,12 +268,16 @@ helskarm.hidden = !document.fullscreenEnabled;
 helskarm.onclick = () => document.documentElement.requestFullscreen();
 document.addEventListener("fullscreenchange", () => { helskarm.hidden = Boolean(document.fullscreenElement); });
 
+function musikfel() {
+  visaFel("Musiken kunde inte spelas. Ladda om sidan och försök igen.");
+}
+
 // Första klicket eller tangenten, var som helst på sidan, sätter i gång ljudet.
 const musikknapp = document.getElementById("musik");
 for (const handelse of ["click", "keydown"]) {
   document.addEventListener(handelse, () => {
     musikknapp.hidden = true;
-    slaPaLjud().catch(() => visaFel("Musiken kunde inte spelas. Ladda om sidan och försök igen."));
+    slaPaLjud().catch(musikfel);
   }, { once: true });
 }
 
