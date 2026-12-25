@@ -3,6 +3,8 @@
 // perLat: fälten som ska fyllas i för varje låt
 // extra:  fält som bara finns en gång i rundan
 
+import { artistnamn } from "./album.js";
+
 export const RUNDTYPER = {
   kategori: {
     namn: "Kategori",
@@ -22,11 +24,14 @@ export const RUNDTYPER = {
     perLat: [["titel", "Låtnamn"], ["artist", "Artist"], ["svar", "Svar på frågan"]],
     extra: [],
   },
+  // Har inga fasta fält. Reglerna finns i album.js.
+  album: { namn: "Rabbla album", perLat: [], extra: [] },
 };
 
 // Delar upp rundan i grupper med fält: en grupp per låt och en för extrafält.
 // Fältens nycklar blir t.ex. "lat1_titel" och är samma i svar, facit och rättning.
 export function grupper(runda) {
+  if (runda.typ === "album") return [];
   const typ = RUNDTYPER[runda.typ];
   const lista = [];
   for (let i = 1; i <= runda.antal; i++) {
@@ -47,6 +52,12 @@ export function grupper(runda) {
 }
 
 export const allaFalt = (runda) => grupper(runda).flatMap((g) => g.falt);
+
+// Kort beskrivning för spelledaren.
+export function beskrivning(runda) {
+  if (runda.typ === "album") return `Rabbla album: ${artistnamn(runda)}, ${runda.tid} sekunder`;
+  return `${RUNDTYPER[runda.typ].namn}, ${runda.antal} ${runda.antal === 1 ? "låt" : "låtar"}`;
+}
 
 // Rundorna som hör till ett quiz, i spelordning.
 export const rundorI = (quizId, rundor) =>

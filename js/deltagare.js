@@ -1,7 +1,9 @@
 // Deltagarsidan: gå med, svara på den öppna rundan och se resultatet.
-import { el, rita, placeringar, stallningslista } from "./hjalp.js";
-import { lyssna, las, spara, nyttId } from "./databas.js";
+import { el, rita, placeringar, stallningslista, visaPoang, nedrakning } from "./hjalp.js";
+import { lyssna, las, spara, nyttId, nu } from "./databas.js";
 import { grupper, rundorI } from "./rundor.js";
+import { ARTISTER, albumnamn, artistnamn } from "./album.js";
+import { forenkla } from "./rattning.js";
 
 let aktivt, rundor, lag, visat;                  // fylls på från databasen
 let lagId = localStorage.getItem("lagId");       // mobilen kommer ihåg sitt lag
@@ -30,7 +32,7 @@ function uppdatera() {
   if (!lag[lagId]) return ritaOmNytt("gamed" + aktivt.quiz, ritaGaMed);
   if (oppen) {
     // Ritas bara om när rundan ändras, annars försvinner det man håller på att skriva.
-    return ritaOmNytt("runda" + JSON.stringify(oppen), () => ritaRunda(oppen));
+    return ritaOmNytt("runda" + JSON.stringify(oppen), () => (oppen.typ === "album" ? ritaAlbumrunda(oppen) : ritaRunda(oppen)));
   }
   ritaOmNytt("vanta" + JSON.stringify([rundor, lag, visat]), ritaVanta);
 }
@@ -129,6 +131,68 @@ async function ritaRunda(runda) {
       status));
 }
 
+// ---------- Rabbla album ----------
+
+async function ritaAlbumrunda(runda) {
+  const min = visarNu;
+  rita(el("p", {}, "Laddar rundan …"));
+  const svar = await las(`svar/${runda.id}/${lagId}`);
+  if (visarNu !== min) return;
+
+  const gissningar = svar.album ? svar.album.split("\n") : [];
+  const falt = el("input", {
+    name: "gissning", maxLength: 100, autocomplete: "off", spellcheck: false, enterKeyHint: "send",
+    oninput: noteraSvar,
+  });
+  const lista = el("ul", { class: "gissningar" });
+  const klocka = el("p", { class: "klocka" });
+  const formular = el("form", { class: "kort", onsubmit: laggTill },
+    el("label", {}, "Skriv ett album i taget", falt),
+    el("button", { class: "stor" }, "Lägg till"));
+  const slut = runda.startad + runda.tid * 1000;
+
+  // Det som står i fältet räknas med, även om man inte hann trycka på Lägg till.
+  function noteraSvar() {
+    const alla = [...gissningar, falt.value.trim()].filter(Boolean);
+    osparat = { rundaId: runda.id, svar: { album: alla.join("\n") } };
+  }
+
+  function laggTill(e) {
+    e?.preventDefault();
+    const text = falt.value.trim();
+    const finns = gissningar.some((g) => forenkla(g) === forenkla(text));
+    if (text && !finns) gissningar.push(text);
+    falt.value = "";
+    noteraSvar();
+    sparaSvar();
+    ritaLista();
+    falt.focus();                                // tangentbordet ska vara kvar
+  }
+
+  function ritaLista() {
+    lista.replaceChildren(...gissningar.map((g) => el("li", {}, g)).reverse());
+  }
+
+  function tidenUte() {
+    if (falt.value.trim()) laggTill();
+    formular.hidden = true;
+    spara({ [`klar/${runda.id}/${lagId}`]: true });
+  }
+
+  ritaLista();
+  rita(
+    el("p", { class: "svag" }, lag[lagId].namn),
+    el("h1", {}, runda.namn),
+    el("p", {}, "Skriv så många album ni kan av:"),
+    el("p", { class: "artister" }, artistnamn(runda)),
+    klocka,
+    formular,
+    lista);
+  nedrakning(klocka, slut, nu, tidenUte);
+  if (nu() >= slut) formular.hidden = true;
+  else falt.focus();
+}
+
 function sparaSvar() {
   clearTimeout(timer);
   if (!osparat) return Promise.resolve();
@@ -172,7 +236,7 @@ async function ritaSlut() {
     vinnare.length ? el("section", { class: "kort vinnare" },
       el("p", {}, vinnare.length > 1 ? "Delad seger" : "Vinnare"),
       el("p", { class: "vinnarnamn" }, vinnare.join(" och "))) : null,
-    vi ? el("p", {}, `Ni kom på plats ${vi.plats} av ${lista.length} med ${vi.poang} poäng.`) : null,
+    vi ? el("p", {}, `Ni kom på plats ${vi.plats} av ${lista.length} med ${visaPoang(vi.poang)} poäng.`) : null,
     el("h2", {}, "Resultat"),
     stallningslista(lag, summa),
     facit);
@@ -194,7 +258,8 @@ async function hamtaResultat() {
 function ritaFacit(runda, resultat, svar) {
   const ratt = resultat.ratt?.[lagId] || {};
   return el("details", { class: "kort" },
-    el("summary", {}, `Facit: ${runda.namn}` + (lag[lagId] ? ` (${resultat.poang?.[lagId] || 0} p)` : "")),
+    el("summary", {}, `Facit: ${runda.namn}` + (lag[lagId] ? ` (${visaPoang(resultat.poang?.[lagId] || 0)} p)` : "")),
+    runda.typ === "album" ? ritaAlbumfacit(runda, resultat, svar) : null,
     grupper(runda).map((g) => el("div", {},
       el("h2", {}, g.rubrik),
       g.fraga ? el("p", {}, g.fraga) : null,
@@ -203,4 +268,25 @@ function ritaFacit(runda, resultat, svar) {
         el("div", {}, resultat.facit?.[f.nyckel] || "–"),
         lag[lagId] ? el("div", { class: ratt[f.nyckel] ? "gron" : "rod" },
           `${ratt[f.nyckel] ? "✓" : "✗"} Ert svar: ${svar[f.nyckel] || "inget"}`) : null)))));
+}
+
+function ritaAlbumfacit(runda, resultat, svar) {
+  const ratt = resultat.ratt?.[lagId] || {};
+  const antal = Object.entries(lag).map(([id, l]) => ({ namn: l.namn, antal: resultat.antal?.[id] || 0 }))
+    .sort((a, b) => b.antal - a.antal);
+  return [
+    el("h2", {}, "Antal rätta album"),
+    antal.map((l) => el("div", {}, `${l.namn}: ${l.antal}`)),
+    lag[lagId] ? [
+      el("h2", {}, "Era svar"),
+      (svar.album || "").split("\n").filter(Boolean).map((g) => {
+        const ok = ratt[forenkla(g)];
+        return el("div", { class: ok ? "gron" : "rod" }, `${ok ? "✓" : "✗"} ${g}`);
+      }),
+    ] : null,
+    (runda.artister || []).map((nyckel) => [
+      el("h2", {}, ARTISTER[nyckel].namn),
+      ARTISTER[nyckel].album.map((a) => el("div", {}, albumnamn(a))),
+    ]),
+  ];
 }

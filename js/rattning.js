@@ -3,7 +3,7 @@ import { allaFalt } from "./rundor.js";
 
 // Gör texter jämförbara: små bokstäver, inga accenter eller skiljetecken,
 // "&" räknas som "and"/"och" och "The" i början spelar ingen roll.
-function forenkla(text) {
+export function forenkla(text) {
   return text.toLowerCase()
     .normalize("NFD").replace(/\p{M}/gu, "")
     .replace(/&/g, " and ")

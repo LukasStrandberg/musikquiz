@@ -4,10 +4,11 @@
 //   redigera  en runda med frågor och facit
 //   spela     quizet som pågår: öppna rundor, följa lag, avsluta
 //   svar      lagens svar och rättning för en runda
-import { el, rita, sakerKnapp, stallningslista } from "./hjalp.js";
-import { lyssna, spara, nyttId } from "./databas.js";
-import { RUNDTYPER, grupper, allaFalt, rundorI } from "./rundor.js";
+import { el, rita, sakerKnapp, stallningslista, visaPoang, nedrakning } from "./hjalp.js";
+import { lyssna, spara, nyttId, nu, SERVERTID } from "./databas.js";
+import { RUNDTYPER, grupper, allaFalt, rundorI, beskrivning } from "./rundor.js";
 import { rattaLag, antalRatt } from "./rattning.js";
+import { ARTISTER, albumnamn, rattaAlbum, fordelaPoang } from "./album.js";
 import { LOSENORD } from "./config.js";
 
 const STATUS = { vantar: "Inte öppnad", oppen: "Öppen nu", stangd: "Stängd" };
@@ -46,11 +47,25 @@ function starta() {
 
 function uppdatera() {
   if (DELAR.some((del) => !data[del])) return;   // allt har inte laddats än
+  stangVidSluttid();
   if (vy.namn === "redigera") return;            // rita inte över formuläret man skriver i
   if (vy.namn === "svar" && data.rundor[vy.id]) ritaSvar(vy.id);
   else if (vy.namn === "spela" && data.aktivt.status) ritaSpela();
   else if (vy.namn === "quiz" && data.quizar[vy.id]) ritaQuiz(vy.id);
   else ritaStart();
+}
+
+// Stänger en rabbla-runda när tiden är ute. De extra sekunderna är till för
+// att de sista svaren ska hinna fram.
+let stangTimer;
+function stangVidSluttid() {
+  clearTimeout(stangTimer);
+  const oppen = Object.entries(data.rundor)
+    .find(([, r]) => r.status === "oppen" && r.typ === "album" && r.startad);
+  if (!oppen) return;
+  const [id, runda] = oppen;
+  stangTimer = setTimeout(() => spara({ [`rundor/${id}/status`]: "stangd" }),
+    Math.max(0, runda.startad + runda.tid * 1000 + 3000 - nu()));
 }
 
 // Exempel: byt({ namn: "quiz", id: quizId })
@@ -163,7 +178,7 @@ function ritaQuiz(id) {
     rundor.length ? null : el("p", {}, "Inga rundor än."),
     rundor.map((r, i) => el("section", { class: "kort" },
       el("h3", {}, `${i + 1}. ${r.namn}`),
-      el("p", { class: "svag" }, `${RUNDTYPER[r.typ].namn}, ${antalText(r.antal, "låt", "låtar")}`),
+      el("p", { class: "svag" }, beskrivning(r)),
       el("div", { class: "rad" },
         knapp("Redigera", () => byt({ namn: "redigera", id: r.id, quizId: id, till: vy }), "ljus"),
         i ? knapp("Flytta upp", () => flyttaUpp(i), "ljus") : null))),
@@ -214,9 +229,10 @@ function ritaSpela() {
     rundor.map((r, i) => el("section", { class: "kort" },
       el("h3", {}, `${i + 1}. ${r.namn}`),
       el("p", { class: "svag" },
-        `${RUNDTYPER[r.typ].namn}, ${antalText(r.antal, "låt", "låtar")}. ${STATUS[r.status]}.` +
+        `${beskrivning(r)}. ${STATUS[r.status]}.` +
         (r.status === "vantar" ? "" : ` ${antalKlara(r.id)} av ${antalLag} lag har skickat in.`) +
         (pagar && data.visat[r.id] ? " Facit visas." : "")),
+      r.typ === "album" && r.status === "oppen" ? ritaKlocka(r) : null,
       el("div", { class: "rad" },
         !pagar ? null : r.status === "oppen"
           ? knapp("Stäng rundan", () => spara({ [`rundor/${r.id}/status`]: "stangd" }))
@@ -234,6 +250,12 @@ function ritaSpela() {
           sakerKnapp("Avsluta quizet", avsluta)]);
 }
 
+function ritaKlocka(runda) {
+  const klocka = el("p", { class: "klocka" });
+  nedrakning(klocka, runda.startad + runda.tid * 1000, nu);
+  return klocka;
+}
+
 const antalKlara = (id) =>
   Object.keys(data.klar[id] || {}).filter((lagId) => data.lag[lagId]).length;
 
@@ -244,6 +266,7 @@ function oppna(id) {
     if (data.rundor[annan].status === "oppen") andringar[`rundor/${annan}/status`] = "stangd";
   }
   andringar[`rundor/${id}/status`] = "oppen";
+  andringar[`rundor/${id}/startad`] = SERVERTID;  // används av Rabbla album
   return spara(andringar);
 }
 
@@ -253,13 +276,15 @@ function oppna(id) {
 function ritaRedigera({ id, quizId, till }) {
   const gammal = id ? data.rundor[id] : null;
   const runda = gammal
-    ? { ...gammal, fragor: { ...gammal.fragor } }
-    : { quiz: quizId, namn: "", typ: "kategori", antal: 5, fragor: {}, status: "vantar", ordning: Date.now() };
+    ? { artister: [], tid: 60, ...gammal, fragor: { ...gammal.fragor } }
+    : { artister: [], tid: 60, quiz: quizId, namn: "", typ: "kategori", antal: 5, fragor: {}, status: "vantar", ordning: Date.now() };
   const facit = { ...(id ? data.facit[id] : null) };
   const faltDel = el("div");
 
   // Ritas om när typ eller antal ändras. Det som redan är ifyllt följer med.
   function ritaFalt() {
+    antalDel.hidden = runda.typ === "album";
+    if (runda.typ === "album") return faltDel.replaceChildren(...ritaAlbumval());
     faltDel.replaceChildren(...grupper(runda).map((g, i) => el("section", { class: "kort" },
       el("h3", {}, g.rubrik),
       runda.typ === "fraga"
@@ -274,15 +299,45 @@ function ritaRedigera({ id, quizId, till }) {
       }))))));
   }
 
+  // Val av artister och tid för Rabbla album.
+  function ritaAlbumval() {
+    return [
+      el("fieldset", { class: "kort" },
+        el("legend", {}, "Artister"),
+        Object.entries(ARTISTER).map(([nyckel, a]) => el("label", { class: "kryss" },
+          el("input", {
+            type: "checkbox", name: nyckel, checked: runda.artister.includes(nyckel),
+            onchange: (e) => {
+              fel.textContent = "";
+              runda.artister = Object.keys(ARTISTER).filter((n) =>
+                n === nyckel ? e.target.checked : runda.artister.includes(n));
+            },
+          }),
+          `${a.namn} (${a.album.length} album)`))),
+      el("label", {}, "Tid i sekunder", el("input", {
+        name: "tid", type: "number", min: 5, max: 600, required: true, value: runda.tid,
+        oninput: (e) => { runda.tid = Number(e.target.value); },
+      })),
+      el("p", { class: "svag" },
+        "Tiden startar när du öppnar rundan. Lagen delar på 10 poäng efter placering."),
+    ];
+  }
+
+  const fel = el("p", { class: "rod" });
+
   async function sparaRunda(e) {
     e.preventDefault();
+    if (runda.typ === "album" && !runda.artister.length) {
+      fel.textContent = "Välj minst en artist.";
+      return;
+    }
     const rundaId = id || nyttId();
     const nycklar = allaFalt(runda).map((f) => f.nyckel);
     const sparatFacit = Object.fromEntries(nycklar.map((n) => [n, (facit[n] || "").trim()]));
     // Rundan kan ha öppnats eller stängts under tiden, så senaste status gäller.
-    const status = data.rundor[rundaId]?.status || runda.status;
+    const { status, startad } = data.rundor[rundaId] || runda;
     const andringar = {
-      [`rundor/${rundaId}`]: { ...runda, namn: runda.namn.trim(), status },
+      [`rundor/${rundaId}`]: { ...runda, namn: runda.namn.trim(), status, startad: startad ?? null },
       [`facit/${rundaId}`]: sparatFacit,
     };
     await spara(andringar);
@@ -296,6 +351,17 @@ function ritaRedigera({ id, quizId, till }) {
   }, Object.entries(RUNDTYPER).map(([varde, t]) => el("option", { value: varde }, t.namn)));
   typval.value = runda.typ;
 
+  const antalDel = el("div", {},
+    el("label", {}, "Antal låtar", el("input", {
+      name: "antal", type: "number", min: 1, max: 30, required: true, value: runda.antal,
+      oninput: (e) => {
+        const antal = Number(e.target.value);
+        if (Number.isInteger(antal) && antal >= 1 && antal <= 30) { runda.antal = antal; ritaFalt(); }
+      },
+    })),
+    el("p", { class: "svag" },
+      "Finns det flera godkända svar skriver du semikolon emellan, t.ex. Prince; The Artist."));
+
   ritaFalt();
   rita(
     el("h1", {}, id ? "Redigera runda" : "Ny runda"),
@@ -305,16 +371,9 @@ function ritaRedigera({ id, quizId, till }) {
         oninput: (e) => { runda.namn = e.target.value; },
       })),
       el("label", {}, "Typ", typval),
-      el("label", {}, "Antal låtar", el("input", {
-        name: "antal", type: "number", min: 1, max: 30, required: true, value: runda.antal,
-        oninput: (e) => {
-          const antal = Number(e.target.value);
-          if (Number.isInteger(antal) && antal >= 1 && antal <= 30) { runda.antal = antal; ritaFalt(); }
-        },
-      })),
-      el("p", { class: "svag" },
-        "Finns det flera godkända svar skriver du semikolon emellan, t.ex. Prince; The Artist."),
+      antalDel,
       faltDel,
+      fel,
       el("div", { class: "rad" },
         el("button", {}, "Spara"),
         knapp("Avbryt", () => byt(till), "ljus"),
@@ -328,6 +387,7 @@ function ritaRedigera({ id, quizId, till }) {
 
 // Räknar ut resultatet för en runda, för alla lag.
 function resultat(id) {
+  if (data.rundor[id].typ === "album") return albumresultat(id);
   const ratt = {}, poang = {};
   for (const lagId of Object.keys(data.lag)) {
     ratt[lagId] = rattaLag(data.rundor[id], data.facit[id],
@@ -336,6 +396,19 @@ function resultat(id) {
   }
   return { ratt, poang };
 }
+
+function albumresultat(id) {
+  const ratt = {}, antal = {};
+  for (const lagId of Object.keys(data.lag)) {
+    const rattade = albumsvar(id, lagId).filter((g) => g.ratt);
+    ratt[lagId] = Object.fromEntries(rattade.map((g) => [g.nyckel, true]));
+    antal[lagId] = rattade.length;
+  }
+  return { ratt, antal, poang: fordelaPoang(antal) };
+}
+
+const albumsvar = (id, lagId) =>
+  rattaAlbum(data.rundor[id], data.svar[id]?.[lagId]?.album, data.rattning[id]?.[lagId]);
 
 // Lägger ut facit och poäng så att deltagarna ser dem.
 const attVisa = (id) => ({ ...resultat(id), facit: data.facit[id] || null });
@@ -348,7 +421,7 @@ async function andraBeslut(id, lagId, nyckel, varde) {
 
 function ritaSvar(id) {
   const runda = data.rundor[id];
-  const { ratt, poang } = resultat(id);
+  const { ratt, poang, antal } = resultat(id);
   const lag = Object.entries(data.lag);
 
   rita(
@@ -357,6 +430,7 @@ function ritaSvar(id) {
     el("p", { class: "svag" },
       `${STATUS[runda.status]}. Tryck på Rätt eller Fel för att ändra rättningen.`),
     lag.length ? null : el("p", {}, "Inga lag har gått med än."),
+    runda.typ === "album" ? ritaAlbumsvar(id, lag, antal, poang) : null,
     grupper(runda).map((g) => el("section", { class: "kort" },
       el("h3", {}, g.rubrik),
       g.fraga ? el("p", {}, g.fraga) : null,
@@ -377,4 +451,21 @@ function ritaSvar(id) {
           ? knapp("Dölj facit och ställning", () => spara({ [`visat/${id}`]: null }), "stor ljus")
           : knapp("Visa facit och ställning för deltagarna", () => visa(id), "stor"))
       : el("p", { class: "svag" }, "När rundan är stängd kan du visa facit och ställning för deltagarna."));
+}
+
+function ritaAlbumsvar(id, lag, antal, poang) {
+  return [
+    lag.map(([lagId, l]) => el("section", { class: "kort" },
+      el("h3", {}, `${l.namn}: ${antal[lagId]} rätt, ${visaPoang(poang[lagId])} p`),
+      albumsvar(id, lagId).map((g) => el("div", { class: "svar rad isar" },
+        el("div", {}, g.text),
+        knapp(g.ratt ? "✓ Rätt" : "✗ Fel", () => andraBeslut(id, lagId, g.nyckel, !g.ratt),
+          "bedom " + (g.ratt ? "ratt" : "felsvar")))))),
+    el("details", { class: "kort" },
+      el("summary", {}, "Alla album i facit"),
+      (data.rundor[id].artister || []).map((nyckel) => [
+        el("h2", {}, ARTISTER[nyckel].namn),
+        ARTISTER[nyckel].album.map((a) => el("div", {}, albumnamn(a))),
+      ])),
+  ];
 }

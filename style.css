@@ -81,6 +81,15 @@ button.fara { color: var(--fel); background: var(--yta); border-color: var(--fel
 .stor { display: block; width: 100%; padding: 16px; font-size: 1.1rem; }
 :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
 
+/* Rabbla album */
+fieldset { margin: 12px 0; }
+legend { font-weight: 600; }
+.kryss { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 0; }
+.kryss input { width: 22px; height: 22px; margin: 0; }
+.artister { font-size: 1.15rem; font-weight: 700; }
+.klocka { font-size: 1.5rem; font-weight: 700; color: var(--farg); font-variant-numeric: tabular-nums; }
+.gissningar { padding-left: 22px; overflow-wrap: anywhere; }
+
 /* Rättning */
 .svar { border-top: 1px solid var(--kant); padding: 8px 0; overflow-wrap: anywhere; }
 button.ratt { background: var(--ratt); border-color: var(--ratt); }

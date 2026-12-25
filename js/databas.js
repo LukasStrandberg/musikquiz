@@ -4,6 +4,7 @@
 //   quiz/quizar/{quiz}           namn och skapad, för varje sparat quiz
 //   quiz/aktivt                  quizet som spelas: quiz, namn, status (pagar/avslutat)
 //   quiz/rundor/{runda}          quiz, namn, typ, antal, fragor, status, ordning
+//                                (Rabbla album har också artister, tid och startad)
 //   quiz/facit/{runda}           rätt svar per fält
 //   quiz/lag/{lag}               namn
 //   quiz/svar/{runda}/{lag}      lagets svar per fält
@@ -14,7 +15,7 @@
 // lag, svar, klar, rattning och visat gäller quizet som spelas och töms när ett quiz startas.
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getDatabase, ref, onValue, get, update, push }
+import { getDatabase, ref, onValue, get, update, push, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import { firebaseConfig } from "./config.js";
 import { visaFel } from "./hjalp.js";
@@ -42,6 +43,13 @@ export async function las(vag) {
 export function spara(andringar) {
   return update(ref(db, "quiz"), andringar);
 }
+
+// Databasens klocka, så att tidtagningen blir lika på alla mobiler.
+// SERVERTID sparas som tiden just då. nu() är samma klocka på den här mobilen.
+export const SERVERTID = serverTimestamp();
+let skillnad = 0;
+onValue(ref(db, ".info/serverTimeOffset"), (data) => { skillnad = data.val() || 0; });
+export const nu = () => Date.now() + skillnad;
 
 // Ett nytt unikt id.
 export const nyttId = () => push(plats("lag")).key;

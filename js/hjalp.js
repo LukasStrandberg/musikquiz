@@ -20,13 +20,13 @@ export function el(tagg, egenskaper = {}, ...innehall) {
     if (namn === "class") element.className = varde;
     else element[namn] = varde;
   }
-  element.append(...innehall.flat().filter((x) => x !== null && x !== undefined));
+  element.append(...innehall.flat(Infinity).filter((x) => x !== null && x !== undefined));
   return element;
 }
 
 // Byter ut allt innehåll på sidan.
 export function rita(...innehall) {
-  document.getElementById("app").replaceChildren(...innehall.flat().filter(Boolean));
+  document.getElementById("app").replaceChildren(...innehall.flat(Infinity).filter(Boolean));
 }
 
 // En knapp som måste tryckas två gånger, för saker som inte går att ångra.
@@ -42,11 +42,29 @@ export function sakerKnapp(text, gor, fraga = "Säker? Tryck igen") {
   return knapp;
 }
 
+// 3.3 blir "3,3".
+export const visaPoang = (poang) => String(poang).replace(".", ",");
+
+// Visar sekunderna som är kvar i ett element och kör klar() när tiden är ute.
+// Slutar av sig själv när elementet inte längre finns på sidan.
+export function nedrakning(ruta, slut, nu, klar = () => {}) {
+  function visa() {
+    const kvar = Math.max(0, Math.ceil((slut - nu()) / 1000));
+    ruta.textContent = kvar ? `${kvar} sekunder kvar` : "Tiden är slut";
+    return kvar;
+  }
+  visa();
+  const timer = setInterval(() => {
+    if (!ruta.isConnected) clearInterval(timer);
+    else if (!visa()) { clearInterval(timer); klar(); }
+  }, 200);
+}
+
 // Lagen med poäng och plats, högst poäng först. Lika poäng ger samma plats.
 // poang är t.ex. { lagId: 5 }.
 export function placeringar(lag, poang) {
   const lista = Object.entries(lag)
-    .map(([id, l]) => ({ id, namn: l.namn, poang: poang[id] || 0 }))
+    .map(([id, l]) => ({ id, namn: l.namn, poang: Math.round((poang[id] || 0) * 10) / 10 }))
     .sort((a, b) => b.poang - a.poang);
   for (const l of lista) l.plats = 1 + lista.filter((x) => x.poang > l.poang).length;
   return lista;
@@ -54,5 +72,5 @@ export function placeringar(lag, poang) {
 
 export function stallningslista(lag, poang) {
   return el("ol", { class: "stallning" },
-    placeringar(lag, poang).map((l) => el("li", { value: l.plats }, `${l.namn}: ${l.poang} p`)));
+    placeringar(lag, poang).map((l) => el("li", { value: l.plats }, `${l.namn}: ${visaPoang(l.poang)} p`)));
 }
