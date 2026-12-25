@@ -2,7 +2,7 @@
 import { el, rita, placeringar, stallningslista, visaPoang, nedrakning } from "./hjalp.js";
 import { lyssna, las, spara, nyttId, nu } from "./databas.js";
 import { grupper, rundorI } from "./rundor.js";
-import { ARTISTER, albumnamn, artistnamn } from "./album.js";
+import { ARTISTER, albumnamn, artistnamn, rattaAlbum } from "./album.js";
 import { forenkla } from "./rattning.js";
 
 let aktivt, rundor, lag, visat;                  // fylls på från databasen
@@ -169,8 +169,11 @@ async function ritaAlbumrunda(runda) {
     falt.focus();                                // tangentbordet ska vara kvar
   }
 
+  // Svaren rättas direkt i listan, med det senaste överst.
   function ritaLista() {
-    lista.replaceChildren(...gissningar.map((g) => el("li", {}, g)).reverse());
+    lista.replaceChildren(...rattaAlbum(runda, gissningar.join("\n")).map((g) =>
+      el("li", { class: g.ratt ? "gron" : g.dubblett ? "svag" : "rod" },
+        `${g.ratt ? "✓" : g.dubblett ? "–" : "✗"} ${g.text}${g.dubblett ? " (har ni redan)" : ""}`)).reverse());
   }
 
   function tidenUte() {

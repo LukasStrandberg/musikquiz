@@ -126,7 +126,8 @@ export const artistnamn = (runda) =>
 
 // Rättar ett lags gissningar (en per rad). Samma album ger bara rätt en gång.
 // beslut är spelledarens egna ändringar.
-// Ger t.ex. [{ text: "yeezus", nyckel: "yeezus", ratt: true }].
+// Ger t.ex. [{ text: "yeezus", nyckel: "yeezus", ratt: true, dubblett: false }].
+// dubblett betyder att albumet redan är med, fast med en annan stavning.
 export function rattaAlbum(runda, text = "", beslut = {}) {
   const allaAlbum = (runda.artister || []).flatMap((nyckel) => ARTISTER[nyckel].album);
   const tagna = new Set();
@@ -135,9 +136,10 @@ export function rattaAlbum(runda, text = "", beslut = {}) {
     const nyckel = forenkla(gissning);
     if (!nyckel || lista.has(nyckel)) continue;
     const album = allaAlbum.find((a) => arRatt(gissning, a));
-    const auto = album !== undefined && !tagna.has(album);
+    const dubblett = tagna.has(album);
+    const auto = album !== undefined && !dubblett;
     if (auto) tagna.add(album);
-    lista.set(nyckel, { text: gissning.trim(), nyckel, ratt: beslut[nyckel] ?? auto });
+    lista.set(nyckel, { text: gissning.trim(), nyckel, ratt: beslut[nyckel] ?? auto, dubblett });
   }
   return [...lista.values()];
 }
