@@ -279,7 +279,7 @@ function ritaRedigera({ id, quizId, till }) {
   const gammal = id ? data.rundor[id] : null;
   const runda = gammal
     ? { artister: [], tid: 60, ...gammal, fragor: { ...gammal.fragor } }
-    : { artister: [], tid: 60, quiz: quizId, namn: "", typ: "kategori", antal: 5, fragor: {}, status: "vantar", ordning: Date.now() };
+    : { artister: [], tid: 60, quiz: quizId, namn: "", typ: "enkel", antal: 5, fragor: {}, status: "vantar", ordning: Date.now() };
   const facit = { ...(id ? data.facit[id] : null) };
   const faltDel = el("div");
 

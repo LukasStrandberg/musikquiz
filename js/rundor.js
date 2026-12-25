@@ -8,6 +8,11 @@
 import { artistnamn } from "./album.js";
 
 export const RUNDTYPER = {
+  enkel: {
+    namn: "Låt och artist",
+    perLat: [["titel", "Låtnamn"], ["artist", "Artist"]],
+    extra: [],
+  },
   kategori: {
     namn: "Kategori",
     perLat: [["titel", "Låtnamn"], ["artist", "Artist"]],
