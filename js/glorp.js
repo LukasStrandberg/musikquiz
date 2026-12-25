@@ -13,7 +13,8 @@ export const FARGER = {
   orange: ["Orange", "#f7a261", "#dc7f39", "#7d3c0d"],
 };
 
-// bak ritas bakom Glorp, fram ritas framför ansiktet men bakom antennerna.
+// bak ritas bakom Glorp och fram ritas framför honom. Antennerna är alltid bakom
+// huvudet, så att de sticker upp ovanför mössor och hjälmar.
 export const SAKER = {
   ingen: { namn: "Inget" },
   goggles: {
@@ -45,7 +46,7 @@ export const SAKER = {
   },
   stavar: {
     namn: "Stavar",
-    bak: `<g stroke-linecap="round"><path d="M34 74 L330 400 M366 74 L70 400" stroke="#43210f" stroke-width="11"/>
+    bak: `<g stroke-linecap="round"><path d="M34 74 L316 384 M366 74 L84 384" stroke="#43210f" stroke-width="11"/>
       <path d="M28 66 L62 104 M372 66 L338 104" stroke="#c33d26" stroke-width="24"/></g>`,
   },
 };
@@ -54,7 +55,7 @@ export const SAKER = {
 const HORLURAR = {
   fram: `<path d="M22 226 C22 44 372 44 372 226" fill="none" stroke="#43210f" stroke-width="17"/>
     <g fill="#c33d26"><rect x="-6" y="184" width="50" height="104" rx="24"/><rect x="350" y="184" width="50" height="104" rx="24"/></g>
-    <g fill="#43210f"><rect x="36" y="194" width="20" height="84" rx="10"/><rect x="338" y="194" width="20" height="84" rx="10"/></g>
+    <g fill="#43210f"><rect x="36" y="194" width="16" height="84" rx="10"/><rect x="342" y="194" width="16" height="84" rx="10"/></g>
     <g fill="#f2b233"><circle cx="17" cy="236" r="11"/><circle cx="377" cy="236" r="11"/></g>`,
 };
 
@@ -62,18 +63,19 @@ const HORLURAR = {
 const linje = (d) => `<path d="${d}" fill="none" stroke="FARG" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
 const MINER = {
   misstanksam: [
-    `<g fill="#17240f"><path d="M116 226 C136 218 172 222 190 247 C170 258 134 254 116 226Z"/><ellipse cx="298" cy="238" rx="23" ry="19"/></g>
-     <g fill="#fff"><circle cx="164" cy="238" r="5"/><circle cx="305" cy="231" r="6"/></g>`,
-    linje("M247 300 L247 313 C240 322 224 323 212 319 M247 313 C254 322 270 323 283 316"),
+    `<g fill="#17240f"><path d="M113 236 C124 217 168 216 188 245 C170 262 128 262 113 236Z"/><path d="M328 237 C318 218 280 217 264 242 C278 262 316 262 328 237Z"/></g>
+     <g fill="#fff"><circle cx="158" cy="233" r="6"/><circle cx="304" cy="233" r="6"/></g>
+     <g fill="#fff" opacity="0.5"><circle cx="143" cy="245" r="3"/><circle cx="290" cy="245" r="3"/></g>`,
+    linje("M247 302 L247 316 M206 326 C222 324 236 323 247 316 C258 323 272 324 287 322"),
   ],
   nojd: [
     `<g fill="none" stroke="#17240f" stroke-width="11" stroke-linecap="round"><path d="M120 248 C134 224 172 224 186 248"/><path d="M272 246 C282 224 314 224 324 246"/></g>`,
     `<path d="M206 308 C214 346 280 346 290 306 C272 316 256 314 247 306 C238 315 222 317 206 308Z" fill="FARG"/>`,
   ],
   besviken: [
-    `<g fill="#17240f"><path d="M118 238 L186 228 C190 252 176 262 156 262 C136 262 122 254 118 238Z"/><path d="M274 228 L324 236 C322 254 312 261 298 261 C282 261 273 248 274 228Z"/></g>
-     <g fill="#fff"><circle cx="160" cy="246" r="5"/><circle cx="302" cy="245" r="5"/></g>`,
-    linje("M247 300 L247 311 M216 331 C228 315 268 315 280 329"),
+    `<g fill="#17240f"><path d="M114 240 L186 230 C190 254 174 264 154 264 C134 264 118 256 114 240Z"/><path d="M266 230 L328 240 C325 257 312 264 296 264 C277 264 263 252 266 230Z"/></g>
+     <g fill="#fff"><circle cx="158" cy="247" r="5"/><circle cx="298" cy="247" r="5"/></g>`,
+    linje("M247 302 L247 313 M212 334 C226 317 268 317 282 332"),
   ],
 };
 
@@ -86,17 +88,19 @@ export function glorp({ farg, sak } = {}, min = "misstanksam") {
   const mall = document.createElement("template");
   mall.innerHTML = `<svg class="glorp" viewBox="0 0 400 400" overflow="visible" aria-hidden="true">
     ${bak}
-    <path fill="${pals}" d="M16 400 C32 372 30 345 26 312 C21 280 22 258 21 238 C7 214 5 196 13 187 C22 177 40 178 58 180 C84 128 134 105 196 105 C262 105 314 130 341 181 C357 178 374 178 381 188 C389 200 382 220 367 238 C369 266 367 290 363 314 C360 346 366 374 388 400Z"/>
+    <g fill="${pals}">
+      <path d="M84 170 C108 130 116 90 117 44 L135 44 C136 90 146 128 172 160Z"/><circle cx="126" cy="34" r="21"/>
+      <path d="M214 160 C238 124 246 84 246 36 L264 36 C265 84 276 124 304 164Z"/><circle cx="255" cy="26" r="20"/>
+    </g>
+    <path fill="${pals}" d="M16 400 C32 372 30 345 26 312 L10 306 L23 292 L7 282 L22 270 L21 238 C7 214 5 196 13 187 C22 177 40 178 58 180 C80 132 126 107 178 105 L184 94 L194 104 L205 91 L211 105 C268 107 314 132 341 181 C357 178 374 178 381 188 C389 200 382 220 367 238 L368 270 L383 282 L367 292 L380 306 L363 314 C360 346 366 374 388 400Z"/>
     <path fill="${skugga}" d="M16 400 C32 372 30 345 26 312 C70 366 130 384 200 384 C274 384 330 362 363 314 C360 346 366 374 388 400Z"/>
-    <path fill="none" stroke="${synligPanna ? skugga : "none"}" stroke-width="7" stroke-linecap="round" d="M168 135 C174 152 176 164 176 178M200 129 L200 170M232 135 C227 152 225 164 225 178"/>
+    <path fill="${skugga}" opacity="0.45" d="M247 262 C284 264 314 292 312 322 C308 354 276 366 244 366 C210 366 178 354 180 324 C182 292 212 262 247 262Z"/>
+    <path fill="none" stroke="${skugga}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M30 206 C36 216 40 224 42 236 M365 206 C359 216 356 224 354 236 M126 276 C142 283 160 283 174 277 M284 276 C296 282 310 281 320 275"/>
+    <path fill="none" stroke="${synligPanna ? skugga : "none"}" stroke-width="7" stroke-linecap="round" d="M160 128 C170 150 174 172 174 194 M200 124 L200 172 M240 128 C230 150 226 172 226 194"/>
     ${ogon}
-    <path fill="${nos}" d="M229 283 C238 278 256 278 265 283 C263 294 254 300 247 300 C240 300 231 294 229 283Z"/>
+    <path fill="${nos}" d="M229 283 C238 278 256 278 265 283 C263 294 254 302 247 302 C240 302 231 294 229 283Z"/>
     ${mun.replaceAll("FARG", nos)}
     ${fram}
-    <g fill="${pals}">
-      <path d="M108 160 C113 130 113 95 112 62 L139 62 C139 95 143 130 152 152 C136 146 120 150 108 160Z"/><circle cx="125" cy="46" r="23"/>
-      <path d="M234 146 C240 120 243 85 243 50 L265 50 C265 85 268 120 280 156 C266 144 250 140 234 146Z"/><circle cx="254" cy="36" r="21"/>
-    </g>
   </svg>`;
   return mall.content.firstElementChild;
 }
