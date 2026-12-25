@@ -11,7 +11,16 @@
 </head>
 <body class="landning">
   <main>
-    <div class="scen" id="scen"></div>
+    <div class="hjalte">
+      <div class="scen" id="scen"></div>
+      <!-- Musiknoterna som kommer ur Glorps hörlur. Rörelsen ligger i style.css. -->
+      <div class="noter" aria-hidden="true">
+        <svg class="not" viewBox="0 0 24 32"><path d="M9 25V4c1 5 9 5 8 13-1-4-4-5-6-5v13z"/><ellipse cx="7" cy="26" rx="5" ry="4"/></svg>
+        <svg class="not" viewBox="0 0 24 32"><path d="M7 26V6l15-4v20h-2V9L9 12v14z"/><ellipse cx="5" cy="27" rx="4.5" ry="3.5"/><ellipse cx="18" cy="23" rx="4.5" ry="3.5"/></svg>
+        <svg class="not" viewBox="0 0 24 32"><path d="M9 25V4c1 5 9 5 8 13-1-4-4-5-6-5v13z"/><ellipse cx="7" cy="26" rx="5" ry="4"/></svg>
+        <svg class="not" viewBox="0 0 24 32"><path d="M7 26V6l15-4v20h-2V9L9 12v14z"/><ellipse cx="5" cy="27" rx="4.5" ry="3.5"/><ellipse cx="18" cy="23" rx="4.5" ry="3.5"/></svg>
+      </div>
+    </div>
     <h1>Glorpster</h1>
     <p class="ingress">Ett musikquiz av Lukas Strandberg</p>
     <a class="knapp stor" href="deltagare.html">Spela</a>
@@ -27,7 +36,7 @@
   </main>
   <script type="module">
     import { glorp } from "./js/glorp.js";
-    document.getElementById("scen").append(glorp());
+    document.getElementById("scen").append(glorp({ sak: "horlurar" }));
   </script>
 </body>
 </html>

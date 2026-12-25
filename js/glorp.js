@@ -50,6 +50,14 @@ export const SAKER = {
   },
 };
 
+// Bara för startsidan, så de går inte att välja som lag.
+const HORLURAR = {
+  fram: `<path d="M22 226 C22 44 372 44 372 226" fill="none" stroke="#43210f" stroke-width="17"/>
+    <g fill="#c33d26"><rect x="-6" y="184" width="50" height="104" rx="24"/><rect x="350" y="184" width="50" height="104" rx="24"/></g>
+    <g fill="#43210f"><rect x="36" y="194" width="20" height="84" rx="10"/><rect x="338" y="194" width="20" height="84" rx="10"/></g>
+    <g fill="#f2b233"><circle cx="17" cy="236" r="11"/><circle cx="377" cy="236" r="11"/></g>`,
+};
+
 // [ögon, mun] för varje min. FARG byts mot nosens färg.
 const linje = (d) => `<path d="${d}" fill="none" stroke="FARG" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
 const MINER = {
@@ -72,14 +80,15 @@ const MINER = {
 // Ger ett SVG-element. Exempel: glorp({ farg: "bla", sak: "mossa" }, "nojd")
 export function glorp({ farg, sak } = {}, min = "misstanksam") {
   const [, pals, skugga, nos] = FARGER[farg] || FARGER.gron;
-  const { bak = "", fram = "" } = SAKER[sak] || SAKER.ingen;
+  const { bak = "", fram = "" } = sak === "horlurar" ? HORLURAR : SAKER[sak] || SAKER.ingen;
+  const synligPanna = !fram || sak === "halsduk" || sak === "horlurar";
   const [ogon, mun] = MINER[min];
   const mall = document.createElement("template");
-  mall.innerHTML = `<svg class="glorp" viewBox="0 0 400 400" aria-hidden="true">
+  mall.innerHTML = `<svg class="glorp" viewBox="0 0 400 400" overflow="visible" aria-hidden="true">
     ${bak}
     <path fill="${pals}" d="M16 400 C32 372 30 345 26 312 C21 280 22 258 21 238 C7 214 5 196 13 187 C22 177 40 178 58 180 C84 128 134 105 196 105 C262 105 314 130 341 181 C357 178 374 178 381 188 C389 200 382 220 367 238 C369 266 367 290 363 314 C360 346 366 374 388 400Z"/>
     <path fill="${skugga}" d="M16 400 C32 372 30 345 26 312 C70 366 130 384 200 384 C274 384 330 362 363 314 C360 346 366 374 388 400Z"/>
-    <path fill="none" stroke="${fram && sak !== "halsduk" ? "none" : skugga}" stroke-width="7" stroke-linecap="round" d="M168 135 C174 152 176 164 176 178M200 129 L200 170M232 135 C227 152 225 164 225 178"/>
+    <path fill="none" stroke="${synligPanna ? skugga : "none"}" stroke-width="7" stroke-linecap="round" d="M168 135 C174 152 176 164 176 178M200 129 L200 170M232 135 C227 152 225 164 225 178"/>
     ${ogon}
     <path fill="${nos}" d="M229 283 C238 278 256 278 265 283 C263 294 254 300 247 300 C240 300 231 294 229 283Z"/>
     ${mun.replaceAll("FARG", nos)}
