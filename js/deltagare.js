@@ -12,20 +12,21 @@ import { valjPlats, visaPlatser, avstandText } from "./karta.js";
 import { ritYta, visaTeckning } from "./teckning.js";
 import { forenkla } from "./rattning.js";
 
-let aktivt, rundor, lag, visat;                  // fylls på från databasen
+let aktivt, rundor, lag, visat, storskarm;       // fylls på från databasen
 let lagId = localStorage.getItem("lagId");       // mobilen kommer ihåg sitt lag
 let visarNu = "";                                // vad som är ritat just nu
 let osparat = null;                              // { rundaId, svar } som väntar på att sparas
 let timer;
 
 lyssna("aktivt", (d) => { aktivt = d; uppdatera(); });
+lyssna("storskarm", (d) => { storskarm = d; uppdatera(); });
 lyssna("rundor", (d) => { rundor = d; uppdatera(); });
 lyssna("lag", (d) => { lag = d; uppdatera(); });
 lyssna("visat", (d) => { visat = d; uppdatera(); });
 
 // Väljer vad som ska visas.
 function uppdatera() {
-  if (!aktivt || !rundor || !lag || !visat) return;   // allt har inte laddats än
+  if (!aktivt || !rundor || !lag || !visat || !storskarm) return;   // allt har inte laddats än
   const alla = aktivt.status === "pagar" ? rundorI(aktivt.quiz, rundor) : [];
   const oppen = alla.find((r) => r.status === "oppen");
 
@@ -37,6 +38,11 @@ function uppdatera() {
 
   if (!aktivt.status) return ritaOmNytt("ejstartat", ritaEjStartat);
   if (aktivt.status === "avslutat") {
+    // Storskärmen har prisutdelningen, så avslöja inget på mobilen före den.
+    const pagarDar = Object.keys(storskarm).length && !aktivt.prisutdelat;
+    if (pagarDar && localStorage.getItem("prisutdelning") !== spelnyckel()) {
+      return ritaOmNytt("titta", ritaTitta);
+    }
     return ritaOmNytt("slut" + JSON.stringify([aktivt, lag, visat]), ritaSlut);
   }
   if (!lag[lagId]) return ritaOmNytt("gamed" + aktivt.quiz, ritaGaMed);
@@ -51,6 +57,16 @@ function ritaOmNytt(nyckel, ritare) {
   if (visarNu === nyckel) return;
   visarNu = nyckel;
   ritare();
+}
+
+// Olika för varje gång ett quiz avslutas, så att prisutdelningen visas en gång.
+const spelnyckel = () => `${aktivt.quiz} ${aktivt.avslutad}`;
+
+function ritaTitta() {
+  rita(
+    el("h1", {}, "Titta på storskärmen!"),
+    glorpSager("Trumvirvel, tack.", "misstanksam", lag[lagId]),
+    el("p", {}, "Resultatet kommer hit när prisutdelningen är klar."));
 }
 
 function ritaEjStartat() {
@@ -287,10 +303,10 @@ async function ritaSlut() {
   const lista = placeringar(lag, summa);
 
   // Prisutdelningen visas en gång per spel.
-  const spel = `${aktivt.quiz} ${aktivt.startad}`;
+  const spel = spelnyckel();
   const forstaGangen = localStorage.getItem("prisutdelning") !== spel;
   const lugnt = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (forstaGangen && !lugnt && lista.length > 1) {
+  if (forstaGangen && !aktivt.prisutdelat && !lugnt && lista.length > 1) {
     await prisutdelning(lista, min);
     if (visarNu !== min) return;
   }

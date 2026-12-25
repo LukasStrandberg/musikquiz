@@ -14,7 +14,7 @@ import { visaTeckning } from "./teckning.js";
 import { LOSENORD } from "./config.js";
 
 const STATUS = { vantar: "Inte öppnad", oppen: "Öppen nu", stangd: "Stängd" };
-const DELAR = ["quizar", "aktivt", "rundor", "facit", "lag", "svar", "klar", "rattning", "visat"];
+const DELAR = ["quizar", "aktivt", "rundor", "facit", "lag", "svar", "klar", "rattning", "visat", "skarm", "storskarm"];
 
 ritaTopp({}, "Glorpster", "Spelledare");
 
@@ -102,6 +102,7 @@ function ritaStart() {
 
   rita(
     el("h1", {}, "Spelledare"),
+    storskarmslank(),
     aktivt.status ? el("section", { class: "kort aktivt" },
       el("p", { class: "svag" }, pagar ? "Pågår nu" : "Senast spelat"),
       el("h3", {}, aktivt.namn),
@@ -135,7 +136,7 @@ function startknapp(id) {
 
 async function startaQuiz(id) {
   const andringar = {
-    lag: null, svar: null, klar: null, rattning: null, visat: null,
+    lag: null, svar: null, klar: null, rattning: null, visat: null, skarm: null,
     aktivt: { quiz: id, namn: data.quizar[id].namn, status: "pagar", startad: SERVERTID },
   };
   for (const rundaId of Object.keys(data.rundor)) andringar[`rundor/${rundaId}/status`] = "vantar";
@@ -214,7 +215,7 @@ function ritaSpela() {
 
   // Alla spelade rundor visas för deltagarna, så att slutresultatet stämmer.
   function avsluta() {
-    const andringar = { "aktivt/status": "avslutat" };
+    const andringar = { "aktivt/status": "avslutat", "aktivt/avslutad": SERVERTID, skarm: null };
     for (const r of spelade) andringar[`visat/${r.id}`] = attVisa(r.id);
     return spara(andringar);
   }
@@ -222,7 +223,8 @@ function ritaSpela() {
   rita(
     knapp("Tillbaka", () => byt({ namn: "start" }), "ljus"),
     el("h1", {}, aktivt.namn),
-    pagar ? null : el("p", {}, "Quizet är avslutat och deltagarna ser resultatet."),
+    pagar ? null : ritaSlutlage(),
+    storskarmslank(),
 
     el("h2", {}, pagar ? `Ställning (${antalText(antalLag, "lag", "lag")})` : "Resultat"),
     antalLag ? stallningslista(data.lag, summa) : el("p", {}, "Inga lag har gått med än."),
@@ -246,7 +248,7 @@ function ritaSpela() {
 
     el("h2", {}, pagar ? "Avsluta" : "Avslutade du för tidigt?"),
     !pagar
-      ? knapp("Återuppta quizet", () => spara({ "aktivt/status": "pagar" }), "ljus")
+      ? knapp("Återuppta quizet", () => spara({ "aktivt/status": "pagar", "aktivt/prisutdelat": null }), "ljus")
       : rundor.some((r) => r.status === "oppen")
         ? el("p", { class: "svag" }, "Stäng den öppna rundan först, så att alla svar kommer med.")
         : [el("p", { class: "svag" },
@@ -263,9 +265,43 @@ function ritaKlocka(runda) {
 const antalKlara = (id) =>
   Object.keys(data.klar[id] || {}).filter((lagId) => data.lag[lagId]).length;
 
+const finnsStorskarm = () => Object.keys(data.storskarm).length > 0;
+
+const storskarmslank = () => el("p", { class: "svag" },
+  finnsStorskarm() ? "Storskärmen är öppen. " : "",
+  el("a", { href: "storskarm.html", target: "_blank" }, finnsStorskarm() ? "Öppna en till" : "Öppna storskärm"));
+
+// Om storskärmen hänger sig går det att släppa resultatet till mobilerna ändå.
+function ritaSlutlage() {
+  if (data.aktivt.prisutdelat || !finnsStorskarm()) {
+    return el("p", {}, "Quizet är avslutat och deltagarna ser resultatet.");
+  }
+  return el("section", { class: "kort" },
+    el("p", {}, "Prisutdelningen visas på storskärmen. Mobilerna får resultatet när den är klar."),
+    knapp("Visa resultatet på mobilerna nu", () => spara({ "aktivt/prisutdelat": true }), "ljus"));
+}
+
+// Bläddrar bland teckningarna på storskärmen. Sista steget visar alla.
+function ritaSkarmstyrning(id) {
+  const lag = Object.values(data.lag);
+  const pa = data.skarm.runda === id;
+  const steg = data.skarm.steg;
+  const ga = (nytt) => () => spara({ skarm: { runda: id, steg: nytt } });
+  return el("section", { class: "kort" },
+    el("h3", {}, "Storskärmen"),
+    pa ? el("p", {}, steg < lag.length ? `Visar ${lag[steg].namn} (${steg + 1} av ${lag.length})` : "Visar alla teckningar")
+      : el("p", { class: "svag" }, "Visa teckningarna en i taget för hela rummet."),
+    el("div", { class: "rad" },
+      pa ? [
+        steg > 0 ? knapp("Tillbaka en", ga(steg - 1), "ljus") : null,
+        steg < lag.length ? knapp(steg === lag.length - 1 ? "Visa alla" : "Nästa", ga(steg + 1)) : null,
+        knapp("Sluta visa", () => spara({ skarm: null }), "ljus"),
+      ] : knapp("Visa teckningarna", ga(0))));
+}
+
 // Bara en runda är öppen åt gången. Facit göms om rundan öppnas igen.
 function oppna(id) {
-  const andringar = { [`visat/${id}`]: null };
+  const andringar = { [`visat/${id}`]: null, skarm: null };
   for (const annan of Object.keys(data.rundor)) {
     if (data.rundor[annan].status === "oppen") andringar[`rundor/${annan}/status`] = "stangd";
   }
@@ -459,6 +495,8 @@ function ritaSvar(id) {
     el("p", { class: "svag" },
       `${STATUS[runda.status]}. Tryck på Rätt, Fel eller poängen för att ändra.`),
     lag.length ? null : el("p", {}, "Inga lag har gått med än."),
+    runda.typ === "teckning" && runda.status === "stangd" && data.aktivt.status === "pagar" && lag.length
+      ? ritaSkarmstyrning(id) : null,
     runda.typ === "album" ? ritaAlbumsvar(id, lag, antal, poang) : null,
     grupper(runda).map((g) => el("section", { class: "kort" },
       el("h3", {}, g.rubrik),
@@ -479,7 +517,8 @@ function ritaSvar(id) {
     data.aktivt.status === "avslutat" ? null : runda.status === "stangd"
       ? (data.visat[id]
           ? knapp("Dölj facit och ställning", () => spara({ [`visat/${id}`]: null }), "stor ljus")
-          : knapp("Visa facit och ställning för deltagarna", () => visa(id), "stor"))
+          : knapp("Visa facit och ställning för deltagarna",
+            async () => { await visa(id); spara({ skarm: null }); }, "stor"))
       : el("p", { class: "svag" }, "När rundan är stängd kan du visa facit och ställning för deltagarna."));
 }
 

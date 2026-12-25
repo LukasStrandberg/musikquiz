@@ -26,6 +26,21 @@ const REPLIKER = {
     "Glorp låtsas att han inte såg det där.",
     "Det är aldrig för tidigt för after ski.",
   ],
+  // De tre följande visas på storskärmen. LAGET byts mot laget som leder.
+  rattar: [
+    "Glorp rättar. Stör inte.",
+    "Glorp behöver starkare glasögon till det här.",
+    "Ta en varm choklad så länge.",
+  ],
+  ledare: [
+    "LAGET åker i spåret. Resten är ute i lössnön.",
+    "LAGET leder. Glorp är lika förvånad som ni.",
+    "Någon borde se upp för LAGET i backen.",
+  ],
+  lika: [
+    "Lika i toppen. Glorp får avgöra med blicken.",
+    "Målfoto! Glorp ser ingen skillnad.",
+  ],
   vinst: [
     "Guld! Glorp trodde på er hela tiden. Säger han nu.",
     "Glorp bugar. Ni får åka först i liften i morgon.",

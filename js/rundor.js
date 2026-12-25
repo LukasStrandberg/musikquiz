@@ -2,6 +2,7 @@
 //
 // perLat: fälten som ska fyllas i för varje låt
 // extra:  fält som bara finns en gång i rundan
+// instruktion: visas på storskärmen
 // Varje fält är [nyckel, etikett, sort]. Sorten "karta" är en pin (se karta.js)
 // och "teckning" är en rityta (se teckning.js). Utan sort är svaret text.
 
@@ -10,16 +11,19 @@ import { artistnamn } from "./album.js";
 export const RUNDTYPER = {
   enkel: {
     namn: "Låt och artist",
+    instruktion: "Skriv låtnamn och artist.",
     perLat: [["titel", "Låtnamn"], ["artist", "Artist"]],
     extra: [],
   },
   kategori: {
     namn: "Kategori",
+    instruktion: "Skriv låtnamn och artist. Vad kopplar ihop låtarna?",
     perLat: [["titel", "Låtnamn"], ["artist", "Artist"]],
     extra: [["koppling", "Vad kopplar ihop låtarna?"]],
   },
   sample: {
     namn: "Sample",
+    instruktion: "Skriv låten ni hör och låten som den samplar eller samplas av.",
     perLat: [
       ["titel", "Låtnamn"], ["artist", "Artist"],
       ["titel2", "Relaterad låt (samplad eller samplar)"], ["artist2", "Artist till relaterad låt"],
@@ -28,11 +32,13 @@ export const RUNDTYPER = {
   },
   fraga: {
     namn: "Fråga per låt",
+    instruktion: "Skriv låtnamn och artist, och svara på frågan.",
     perLat: [["titel", "Låtnamn"], ["artist", "Artist"], ["svar", "Svar på frågan"]],
     extra: [],
   },
   plats: {
     namn: "Plats på karta",
+    instruktion: "Skriv låtnamn och artist, och sätt en pin på kartan.",
     perLat: [["titel", "Låtnamn"], ["artist", "Artist"], ["plats", "Plats på kartan", "karta"]],
     extra: [],
   },
@@ -44,7 +50,7 @@ export const RUNDTYPER = {
     uppgift: "Rita ett eget albumomslag, så coolt ni kan.",
   },
   // Har inga fasta fält. Reglerna finns i album.js.
-  album: { namn: "Rabbla album", perLat: [], extra: [] },
+  album: { namn: "Rabbla album", instruktion: "Skriv så många album ni kan av:", perLat: [], extra: [] },
 };
 
 // Rundtyper där spelledaren skriver en fråga till varje låt.

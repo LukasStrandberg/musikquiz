@@ -9,6 +9,7 @@ En sida där lag svarar på ett musikquiz från mobilen. Musiken spelas separat.
 | `index.html` | Startsidan |
 | `deltagare.html`, `js/deltagare.js` | Lagens sida |
 | `spelledare.html`, `js/spelledare.js` | Skapa quiz, starta dem, rätta och avsluta |
+| `storskarm.html`, `js/storskarm.js`, `storskarm.css` | Storskärmen för tv eller dator |
 | `js/config.js` | Lösenord och uppgifter från Firebase |
 | `js/rundor.js` | Rundtyperna och vilka svar de har |
 | `js/album.js` | Artister och album till Rabbla album, och hur den ger poäng |
@@ -23,6 +24,7 @@ En sida där lag svarar på ett musikquiz från mobilen. Musiken spelas separat.
 | `js/databas.js` | Kontakt med Firebase, och hur datan är ordnad |
 | `js/hjalp.js` | Hjälpfunktioner och felmeddelanden |
 | `style.css` | Utseende. Färgerna ändras högst upp |
+| `lib/qrkod` | Färdigt bibliotek för QR-koder, ändra inget här |
 | `lib/typsnitt` | Typsnitten Shrikhand och Figtree |
 
 ## Prova på din egen dator
