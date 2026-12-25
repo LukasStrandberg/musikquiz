@@ -1,0 +1,51 @@
+// All kontakt med Firebase går genom den här filen.
+//
+// Så här ligger datan i databasen (syns i Firebase under Realtime Database):
+//   quiz/rundor/{runda}          namn, typ, antal, fragor, status, ordning
+//   quiz/facit/{runda}           rätt svar per fält
+//   quiz/lag/{lag}               namn
+//   quiz/svar/{runda}/{lag}      lagets svar per fält
+//   quiz/klar/{runda}/{lag}      true när laget har skickat in
+//   quiz/rattning/{runda}/{lag}  spelledarens egna beslut per fält
+//   quiz/visat/{runda}           facit och poäng som deltagarna får se
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getDatabase, ref, onValue, get, update, push }
+  from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { firebaseConfig } from "./config.js";
+import { visaFel } from "./hjalp.js";
+
+if (!firebaseConfig.databaseURL) {
+  throw new Error("databaseURL saknas i js/config.js");
+}
+
+const db = getDatabase(initializeApp(firebaseConfig));
+const plats = (vag) => ref(db, "quiz/" + vag);
+
+// Kör funktionen direkt och sedan varje gång datan ändras.
+export function lyssna(vag, funktion) {
+  onValue(plats(vag), (data) => funktion(data.val() || {}),
+    (fel) => visaFel("Kunde inte läsa från databasen: " + fel.message));
+}
+
+// Läser en gång.
+export async function las(vag) {
+  return (await get(plats(vag))).val() || {};
+}
+
+// Sparar en eller flera saker samtidigt. null tar bort.
+//   spara({ "lag/abc/namn": "Laget", "svar/r1": null })
+export function spara(andringar) {
+  return update(ref(db, "quiz"), andringar);
+}
+
+// Ett nytt unikt id.
+export const nyttId = () => push(plats("lag")).key;
+
+// Säger till om anslutningen bryts en längre stund.
+let timer;
+onValue(ref(db, ".info/connected"), (data) => {
+  clearTimeout(timer);
+  if (data.val()) visaFel("");
+  else timer = setTimeout(() => visaFel("Ingen kontakt med databasen. Kontrollera internet."), 5000);
+});

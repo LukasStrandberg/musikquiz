@@ -1,0 +1,91 @@
+:root {
+  --bakgrund: #f5f5f2;
+  --yta: #ffffff;
+  --text: #1d2430;
+  --svag: #5b6472;
+  --kant: #c9cdd4;
+  --farg: #23508e;
+  --ratt: #1c7a43;
+  --fel: #b3261e;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bakgrund);
+  color: var(--text);
+  font: 17px/1.45 system-ui, sans-serif;
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+}
+
+h1 { font-size: 1.6rem; margin: 8px 0 16px; }
+h2 { font-size: 1.2rem; margin: 24px 0 8px; }
+h3 { font-size: 1rem; margin: 0 0 8px; }
+p { margin: 8px 0; }
+
+.start { display: flex; flex-direction: column; gap: 16px; padding-top: 18vh; }
+.start h1 { text-align: center; font-size: 2rem; }
+
+/* Rutor */
+.kort {
+  background: var(--yta);
+  border: 1px solid var(--kant);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 12px 0;
+}
+.svag { color: var(--svag); font-size: 0.92rem; }
+.rad { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.isar { justify-content: space-between; flex-wrap: nowrap; }
+
+/* Formulär. Minst 16px text, annars zoomar iPhone in när man skriver. */
+label { display: block; margin: 10px 0; }
+input, select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 11px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--kant);
+  border-radius: 8px;
+}
+
+/* Knappar */
+button, .knapp {
+  padding: 11px 16px;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: #fff;
+  background: var(--farg);
+  border: 1px solid var(--farg);
+  border-radius: 8px;
+  cursor: pointer;
+}
+button.ljus, .knapp.ljus { color: var(--farg); background: var(--yta); }
+button.fara { color: var(--fel); background: var(--yta); border-color: var(--fel); }
+.stor { display: block; width: 100%; padding: 16px; font-size: 1.1rem; }
+:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+
+/* Rättning */
+.svar { border-top: 1px solid var(--kant); padding: 8px 0; overflow-wrap: anywhere; }
+button.ratt { background: var(--ratt); border-color: var(--ratt); }
+button.felsvar { background: var(--fel); border-color: var(--fel); }
+button.bedom { min-width: 92px; padding: 9px 10px; }
+.gron { color: var(--ratt); font-weight: 600; }
+.rod { color: var(--fel); font-weight: 600; }
+
+ol.stallning { padding-left: 28px; }
+ol.stallning li { padding: 4px 0; }
+
+#fel { background: var(--fel); color: #fff; padding: 12px 16px; overflow-wrap: anywhere; }

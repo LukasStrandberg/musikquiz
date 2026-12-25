@@ -1,0 +1,52 @@
+// Rundtyperna och deras regler. En ny enkel rundtyp läggs till här.
+//
+// perLat: fälten som ska fyllas i för varje låt
+// extra:  fält som bara finns en gång i rundan
+
+export const RUNDTYPER = {
+  kategori: {
+    namn: "Kategori",
+    perLat: [["titel", "Låtnamn"], ["artist", "Artist"]],
+    extra: [["koppling", "Vad kopplar ihop låtarna?"]],
+  },
+  sample: {
+    namn: "Sample",
+    perLat: [
+      ["titel", "Låtnamn"], ["artist", "Artist"],
+      ["titel2", "Relaterad låt (samplad eller samplar)"], ["artist2", "Artist till relaterad låt"],
+    ],
+    extra: [],
+  },
+  fraga: {
+    namn: "Fråga per låt",
+    perLat: [["titel", "Låtnamn"], ["artist", "Artist"], ["svar", "Svar på frågan"]],
+    extra: [],
+  },
+};
+
+// Delar upp rundan i grupper med fält: en grupp per låt och en för extrafält.
+// Fältens nycklar blir t.ex. "lat1_titel" och är samma i svar, facit och rättning.
+export function grupper(runda) {
+  const typ = RUNDTYPER[runda.typ];
+  const lista = [];
+  for (let i = 1; i <= runda.antal; i++) {
+    lista.push({
+      rubrik: "Låt " + i,
+      fraga: runda.typ === "fraga" ? runda.fragor?.["lat" + i] || "" : "",
+      falt: typ.perLat.map(([namn, etikett]) => ({ nyckel: `lat${i}_${namn}`, etikett })),
+    });
+  }
+  if (typ.extra.length) {
+    lista.push({
+      rubrik: "Hela rundan",
+      fraga: "",
+      falt: typ.extra.map(([nyckel, etikett]) => ({ nyckel, etikett })),
+    });
+  }
+  return lista;
+}
+
+export const allaFalt = (runda) => grupper(runda).flatMap((g) => g.falt);
+
+export const sorterade = (rundor) =>
+  Object.entries(rundor).map(([id, r]) => ({ id, ...r })).sort((a, b) => a.ordning - b.ordning);
