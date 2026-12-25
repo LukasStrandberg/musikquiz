@@ -3,6 +3,7 @@ import { el, rita, placeringar, stallningslista, visaPoang, nedrakning } from ".
 import { lyssna, las, spara, nyttId, nu } from "./databas.js";
 import { grupper, rundorI } from "./rundor.js";
 import { ARTISTER, albumnamn, artistnamn, rattaAlbum } from "./album.js";
+import { valjPlats, visaPlatser, avstandText } from "./karta.js";
 import { forenkla } from "./rattning.js";
 
 let aktivt, rundor, lag, visat;                  // fylls på från databasen
@@ -121,7 +122,10 @@ async function ritaRunda(runda) {
       grupper(runda).map((g) => el("section", { class: "kort" },
         el("h3", {}, g.rubrik),
         g.fraga ? el("p", {}, g.fraga) : null,
-        g.falt.map((f) => el("label", {}, f.etikett,
+        g.falt.map((f) => f.karta ? [
+          el("p", {}, f.etikett),
+          valjPlats(svar[f.nyckel], (plats) => andrat(f.nyckel, plats)),
+        ] : el("label", {}, f.etikett,
           el("input", {
             name: f.nyckel, value: svar[f.nyckel] || "", maxLength: 200,
             autocomplete: "off", spellcheck: false,
@@ -268,9 +272,13 @@ function ritaFacit(runda, resultat, svar) {
       g.fraga ? el("p", {}, g.fraga) : null,
       g.falt.map((f) => el("div", { class: "svar" },
         el("div", { class: "svag" }, f.etikett),
-        el("div", {}, resultat.facit?.[f.nyckel] || "–"),
+        f.karta ? visaPlatser(resultat.facit?.[f.nyckel], Object.entries(lag).map(([id, l]) =>
+          ({ namn: l.namn, plats: resultat.platser?.[id]?.[f.nyckel] })))
+          : el("div", {}, resultat.facit?.[f.nyckel] || "–"),
         lag[lagId] ? el("div", { class: ratt[f.nyckel] ? "gron" : "rod" },
-          `${ratt[f.nyckel] ? "✓" : "✗"} Ert svar: ${svar[f.nyckel] || "inget"}`) : null)))));
+          f.karta
+            ? `${ratt[f.nyckel] ? "✓" : "✗"} ${ratt[f.nyckel] || 0} p, ${avstandText(svar[f.nyckel], resultat.facit?.[f.nyckel])}`
+            : `${ratt[f.nyckel] ? "✓" : "✗"} Ert svar: ${svar[f.nyckel] || "inget"}`) : null)))));
 }
 
 function ritaAlbumfacit(runda, resultat, svar) {

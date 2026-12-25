@@ -1,5 +1,6 @@
 // Automatisk rättning. Spelledaren kan alltid ändra resultatet.
 import { allaFalt } from "./rundor.js";
+import { platspoang } from "./karta.js";
 
 // Gör texter jämförbara: små bokstäver, inga accenter eller skiljetecken,
 // "&" räknas som "and"/"och" och "The" i början spelar ingen roll.
@@ -46,10 +47,12 @@ export function arRatt(svar = "", facit = "") {
 }
 
 // Rättar ett lags runda. beslut är spelledarens egna ändringar.
-// Ger t.ex. { lat1_titel: true, lat1_artist: false }.
+// Ger poäng per fält, t.ex. { lat1_titel: 1, lat1_artist: 0, lat1_plats: 3 }.
 export function rattaLag(runda, facit = {}, svar = {}, beslut = {}) {
-  return Object.fromEntries(allaFalt(runda).map(({ nyckel }) =>
-    [nyckel, beslut[nyckel] ?? arRatt(svar[nyckel], facit[nyckel])]));
+  return Object.fromEntries(allaFalt(runda).map(({ nyckel, karta }) => {
+    const auto = karta ? platspoang(svar[nyckel], facit[nyckel]) : arRatt(svar[nyckel], facit[nyckel]);
+    return [nyckel, Number(beslut[nyckel] ?? auto)];
+  }));
 }
 
-export const antalRatt = (rattat) => Object.values(rattat).filter(Boolean).length;
+export const summera = (rattat) => Object.values(rattat).reduce((summa, p) => summa + p, 0);

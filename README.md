@@ -12,6 +12,8 @@ En enkel sida där lag svarar på ett musikquiz från mobilen. Musiken spelas se
 | `js/config.js` | Lösenord och uppgifter från Firebase |
 | `js/rundor.js` | Rundtyperna och vilka svar de har |
 | `js/album.js` | Artister och album till Rabbla album, och hur den ger poäng |
+| `js/karta.js` | Kartan i Plats-rundan, och poängen för avstånd |
+| `lib/leaflet` | Färdigt kartbibliotek, ändra inget här |
 | `js/rattning.js` | Automatisk rättning |
 | `js/databas.js` | Kontakt med Firebase, och hur datan är ordnad |
 | `js/hjalp.js` | Hjälpfunktioner och felmeddelanden |

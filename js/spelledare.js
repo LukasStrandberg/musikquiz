@@ -6,9 +6,10 @@
 //   svar      lagens svar och rättning för en runda
 import { el, rita, sakerKnapp, stallningslista, visaPoang, nedrakning } from "./hjalp.js";
 import { lyssna, spara, nyttId, nu, SERVERTID } from "./databas.js";
-import { RUNDTYPER, grupper, allaFalt, rundorI, beskrivning } from "./rundor.js";
-import { rattaLag, antalRatt } from "./rattning.js";
+import { RUNDTYPER, grupper, allaFalt, rundorI, beskrivning, harFragor } from "./rundor.js";
+import { rattaLag, summera } from "./rattning.js";
 import { ARTISTER, albumnamn, rattaAlbum, fordelaPoang } from "./album.js";
+import { valjPlats, visaPlatser, avstandText } from "./karta.js";
 import { LOSENORD } from "./config.js";
 
 const STATUS = { vantar: "Inte öppnad", oppen: "Öppen nu", stangd: "Stängd" };
@@ -287,13 +288,16 @@ function ritaRedigera({ id, quizId, till }) {
     if (runda.typ === "album") return faltDel.replaceChildren(...ritaAlbumval());
     faltDel.replaceChildren(...grupper(runda).map((g, i) => el("section", { class: "kort" },
       el("h3", {}, g.rubrik),
-      runda.typ === "fraga"
-        ? el("label", {}, "Fråga som deltagarna ser", el("input", {
+      harFragor(runda)
+        ? el("label", {}, runda.typ === "plats" ? "Fråga till kartan (syns för deltagarna)" : "Fråga som deltagarna ser", el("input", {
             name: `fraga${i + 1}`, value: g.fraga,
             oninput: (e) => { runda.fragor["lat" + (i + 1)] = e.target.value; },
           }))
         : null,
-      g.falt.map((f) => el("label", {}, "Facit: " + f.etikett, el("input", {
+      g.falt.map((f) => f.karta ? [
+        el("p", {}, "Facit: " + f.etikett),
+        valjPlats(facit[f.nyckel], (plats) => { facit[f.nyckel] = plats; }),
+      ] : el("label", {}, "Facit: " + f.etikett, el("input", {
         name: f.nyckel, value: facit[f.nyckel] || "", autocomplete: "off",
         oninput: (e) => { facit[f.nyckel] = e.target.value; },
       }))))));
@@ -392,7 +396,7 @@ function resultat(id) {
   for (const lagId of Object.keys(data.lag)) {
     ratt[lagId] = rattaLag(data.rundor[id], data.facit[id],
       data.svar[id]?.[lagId], data.rattning[id]?.[lagId]);
-    poang[lagId] = antalRatt(ratt[lagId]);
+    poang[lagId] = summera(ratt[lagId]);
   }
   return { ratt, poang };
 }
@@ -411,7 +415,14 @@ const albumsvar = (id, lagId) =>
   rattaAlbum(data.rundor[id], data.svar[id]?.[lagId]?.album, data.rattning[id]?.[lagId]);
 
 // Lägger ut facit och poäng så att deltagarna ser dem.
-const attVisa = (id) => ({ ...resultat(id), facit: data.facit[id] || null });
+const attVisa = (id) => ({ ...resultat(id), facit: data.facit[id] || null, platser: platser(id) });
+
+// Lagens pinnar, så att alla lag kan se dem på facitkartan.
+function platser(id) {
+  const falt = allaFalt(data.rundor[id]).filter((f) => f.karta);
+  return Object.fromEntries(Object.keys(data.lag).map((lagId) => [lagId,
+    Object.fromEntries(falt.map((f) => [f.nyckel, data.svar[id]?.[lagId]?.[f.nyckel] || null]))]));
+}
 const visa = (id) => spara({ [`visat/${id}`]: attVisa(id) });
 
 async function andraBeslut(id, lagId, nyckel, varde) {
@@ -428,17 +439,17 @@ function ritaSvar(id) {
     knapp("Tillbaka", () => byt({ namn: "spela" }), "ljus"),
     el("h1", {}, runda.namn),
     el("p", { class: "svag" },
-      `${STATUS[runda.status]}. Tryck på Rätt eller Fel för att ändra rättningen.`),
+      `${STATUS[runda.status]}. Tryck på Rätt, Fel eller poängen för att ändra.`),
     lag.length ? null : el("p", {}, "Inga lag har gått med än."),
     runda.typ === "album" ? ritaAlbumsvar(id, lag, antal, poang) : null,
     grupper(runda).map((g) => el("section", { class: "kort" },
       el("h3", {}, g.rubrik),
       g.fraga ? el("p", {}, g.fraga) : null,
-      g.falt.map((f) => el("div", {},
+      g.falt.map((f) => f.karta ? ritaPlatssvar(id, f, lag, ratt) : el("div", {},
         el("p", {}, el("span", { class: "svag" }, f.etikett.replace("?", "") + ": "),
           el("strong", {}, data.facit[id]?.[f.nyckel] || "facit saknas")),
         lag.map(([lagId, l]) => {
-          const ok = ratt[lagId][f.nyckel];
+          const ok = ratt[lagId][f.nyckel] > 0;
           return el("div", { class: "svar rad isar" },
             el("div", {}, el("div", { class: "svag" }, l.namn),
               data.svar[id]?.[lagId]?.[f.nyckel] || "–"),
@@ -468,4 +479,20 @@ function ritaAlbumsvar(id, lag, antal, poang) {
         ARTISTER[nyckel].album.map((a) => el("div", {}, albumnamn(a))),
       ])),
   ];
+}
+
+// Kartan med alla lags pinnar. Ett tryck på poängen byter mellan 0, 1, 2 och 3.
+function ritaPlatssvar(id, falt, lag, ratt) {
+  const facit = data.facit[id]?.[falt.nyckel];
+  const svar = (lagId) => data.svar[id]?.[lagId]?.[falt.nyckel];
+  return el("div", {},
+    el("p", { class: "svag" }, falt.etikett + (facit ? "" : ": facit saknas")),
+    visaPlatser(facit, lag.map(([lagId, l]) => ({ namn: l.namn, plats: svar(lagId) }))),
+    lag.map(([lagId, l]) => {
+      const poang = ratt[lagId][falt.nyckel];
+      return el("div", { class: "svar rad isar" },
+        el("div", {}, el("div", { class: "svag" }, l.namn), avstandText(svar(lagId), facit)),
+        knapp(`${poang} p`, () => andraBeslut(id, lagId, falt.nyckel, (poang + 1) % 4),
+          "bedom " + (poang ? "ratt" : "felsvar")));
+    }));
 }

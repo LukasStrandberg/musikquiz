@@ -24,9 +24,18 @@ export const RUNDTYPER = {
     perLat: [["titel", "Låtnamn"], ["artist", "Artist"], ["svar", "Svar på frågan"]],
     extra: [],
   },
+  // "karta" betyder att svaret är en pin i stället för text, se karta.js.
+  plats: {
+    namn: "Plats på karta",
+    perLat: [["titel", "Låtnamn"], ["artist", "Artist"], ["plats", "Plats på kartan", "karta"]],
+    extra: [],
+  },
   // Har inga fasta fält. Reglerna finns i album.js.
   album: { namn: "Rabbla album", perLat: [], extra: [] },
 };
+
+// Rundtyper där spelledaren skriver en fråga till varje låt.
+export const harFragor = (runda) => runda.typ === "fraga" || runda.typ === "plats";
 
 // Delar upp rundan i grupper med fält: en grupp per låt och en för extrafält.
 // Fältens nycklar blir t.ex. "lat1_titel" och är samma i svar, facit och rättning.
@@ -37,8 +46,9 @@ export function grupper(runda) {
   for (let i = 1; i <= runda.antal; i++) {
     lista.push({
       rubrik: "Låt " + i,
-      fraga: runda.typ === "fraga" ? runda.fragor?.["lat" + i] || "" : "",
-      falt: typ.perLat.map(([namn, etikett]) => ({ nyckel: `lat${i}_${namn}`, etikett })),
+      fraga: harFragor(runda) ? runda.fragor?.["lat" + i] || "" : "",
+      falt: typ.perLat.map(([namn, etikett, sort]) =>
+        ({ nyckel: `lat${i}_${namn}`, etikett, karta: sort === "karta" })),
     });
   }
   if (typ.extra.length) {
