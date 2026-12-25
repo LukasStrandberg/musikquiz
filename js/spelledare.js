@@ -308,10 +308,14 @@ function ritaRedigera({ id, quizId, till }) {
   }
 
   function ritaTeckningsval() {
+    runda.uppgift ??= RUNDTYPER.teckning.uppgift;
     return el("section", { class: "kort" },
-      el("p", { class: "svag" },
-        `Deltagarna ser: "${RUNDTYPER.teckning.fraga}" Du ger 0–5 poäng per teckning.`),
-      el("label", {}, "Album och artist (visas i facit)", el("input", {
+      el("label", {}, "Uppgift (syns för deltagarna)", el("textarea", {
+        name: "uppgift", rows: 3, maxLength: 300, required: true, value: runda.uppgift,
+        oninput: (e) => { runda.uppgift = e.target.value; },
+      })),
+      el("p", { class: "svag" }, "Du ger 0–5 poäng per teckning."),
+      el("label", {}, "Rätt album och artist (valfritt, visas i facit)", el("input", {
         name: "teckning", value: facit.teckning || "", autocomplete: "off",
         oninput: (e) => { facit.teckning = e.target.value; },
       })));
@@ -515,8 +519,8 @@ function ritaPlatssvar(id, falt, lag, ratt) {
 // Lagens teckningar med knappar för 0 till 5 poäng.
 function ritaTeckningssvar(id, lag, ratt) {
   return el("div", {},
-    el("p", {}, el("span", { class: "svag" }, "Albumet: "),
-      el("strong", {}, data.facit[id]?.teckning || "facit saknas")),
+    data.facit[id]?.teckning ? el("p", {}, el("span", { class: "svag" }, "Albumet: "),
+      el("strong", {}, data.facit[id].teckning)) : null,
     lag.map(([lagId, l]) => {
       const teckning = data.svar[id]?.[lagId]?.teckning;
       const bedomd = data.rattning[id]?.[lagId]?.teckning !== undefined;

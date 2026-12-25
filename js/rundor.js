@@ -40,7 +40,8 @@ export const RUNDTYPER = {
     namn: "Rita albumomslag",
     perLat: [],
     extra: [["teckning", "Er teckning", "teckning"]],
-    fraga: "Lyssna på musiken och rita albumets omslag så bra ni kan.",
+    // Förslag på uppgift. Spelledaren kan skriva en egen i varje runda.
+    uppgift: "Rita ett eget albumomslag, så coolt ni kan.",
   },
   // Har inga fasta fält. Reglerna finns i album.js.
   album: { namn: "Rabbla album", perLat: [], extra: [] },
@@ -65,7 +66,7 @@ export function grupper(runda) {
   if (typ.extra.length) {
     lista.push({
       rubrik: "Hela rundan",
-      fraga: typ.fraga || "",
+      fraga: runda.typ === "teckning" ? runda.uppgift || typ.uppgift : "",
       falt: typ.extra.map(([nyckel, etikett, sort]) => ({ nyckel, etikett, sort })),
     });
   }
