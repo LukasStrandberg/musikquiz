@@ -14,7 +14,7 @@ body.storskarm { font-size: min(1.75vw, 3.1vh); height: 100vh; overflow: hidden;
 .storskarm p { margin: 0.3em 0; }
 .storskarm .ingress { font-size: 1.4em; }
 .storskarm .rundnummer { font-size: 1.3em; font-weight: 700; }
-#helskarm { position: fixed; right: 16px; bottom: 16px; font-size: 16px; opacity: 0.8; }
+.skarmknappar { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; font-size: 16px; opacity: 0.8; }
 
 /* Två halvor bredvid varandra */
 .delad { display: flex; align-items: center; justify-content: center; gap: 4em; }

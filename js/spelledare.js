@@ -14,7 +14,7 @@ import { visaTeckning } from "./teckning.js";
 import { LOSENORD } from "./config.js";
 
 const STATUS = { vantar: "Inte öppnad", oppen: "Öppen nu", stangd: "Stängd" };
-const DELAR = ["quizar", "aktivt", "rundor", "facit", "lag", "svar", "klar", "rattning", "visat", "skarm", "storskarm"];
+const DELAR = ["quizar", "aktivt", "rundor", "facit", "lag", "svar", "klar", "rattning", "visat", "skarm", "storskarm", "ljud"];
 
 ritaTopp({}, "Glorpster", "Spelledare");
 
@@ -269,7 +269,10 @@ const finnsStorskarm = () => Object.keys(data.storskarm).length > 0;
 
 const storskarmslank = () => el("p", { class: "svag" },
   finnsStorskarm() ? "Storskärmen är öppen. " : "",
-  el("a", { href: "storskarm.html", target: "_blank" }, finnsStorskarm() ? "Öppna en till" : "Öppna storskärm"));
+  el("a", { href: "storskarm.html", target: "_blank" }, finnsStorskarm() ? "Öppna en till" : "Öppna storskärm"),
+  finnsStorskarm() ? el("span", { class: "rad" }, data.ljud.av
+    ? knapp("Sätt på musiken", () => spara({ ljud: null }), "ljus")
+    : knapp("Stäng av musiken", () => spara({ "ljud/av": true }), "ljus")) : null);
 
 // Om storskärmen hänger sig går det att släppa resultatet till mobilerna ändå.
 function ritaSlutlage() {

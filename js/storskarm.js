@@ -1,6 +1,6 @@
 // Storskärmen: visas på en dator eller tv för hela rummet.
 // Den styrs inte härifrån, utan följer det spelledaren gör på sin mobil.
-import { el, rita, placeringar, stallningslista, stallningsrad, glorpSager, nedrakning, visaPoang } from "./hjalp.js";
+import { el, rita, placeringar, stallningslista, stallningsrad, glorpSager, nedrakning, visaPoang, visaFel } from "./hjalp.js";
 import { lyssna, las, spara, nu, anmalStorskarm } from "./databas.js";
 import { RUNDTYPER, grupper, rundorI } from "./rundor.js";
 import { artistnamn } from "./album.js";
@@ -8,9 +8,10 @@ import { visaTeckning } from "./teckning.js";
 import { glorp } from "./glorp.js";
 import { replik } from "./repliker.js";
 import { konfetti } from "./konfetti.js";
+import { slaPaLjud, spelaMusik } from "./musik.js";
 import qrkod from "../lib/qrkod/qrcode.js";
 
-const DELAR = ["aktivt", "rundor", "lag", "klar", "visat", "rattning", "skarm"];
+const DELAR = ["aktivt", "rundor", "lag", "klar", "visat", "rattning", "skarm", "ljud"];
 const data = {};
 let visarNu = "";
 const kandaLag = new Set();                      // lag som redan har hoppat in i väntrummet
@@ -22,6 +23,11 @@ for (const del of DELAR) lyssna(del, (d) => { data[del] = d; uppdatera(); });
 function uppdatera() {
   if (DELAR.some((del) => !data[del])) return;   // allt har inte laddats än
   const { aktivt, lag, klar, visat, rattning, skarm } = data;
+  // Musik hela tiden utom under en runda, om spelledaren inte har stängt av den.
+  const rundaPagar = aktivt.status === "pagar"
+    && rundorI(aktivt.quiz, data.rundor).some((r) => r.status === "oppen");
+  spelaMusik(!rundaPagar && !data.ljud.av);
+
   if (!aktivt.status) return ritaOmNytt("start", ritaStart);
   if (aktivt.status === "avslutat") {
     return ritaOmNytt("slut" + JSON.stringify([aktivt.quiz, aktivt.avslutad, lag, visat]), ritaSlut);
@@ -261,6 +267,15 @@ const helskarm = document.getElementById("helskarm");
 helskarm.hidden = !document.fullscreenEnabled;
 helskarm.onclick = () => document.documentElement.requestFullscreen();
 document.addEventListener("fullscreenchange", () => { helskarm.hidden = Boolean(document.fullscreenElement); });
+
+// Första klicket eller tangenten, var som helst på sidan, sätter i gång ljudet.
+const musikknapp = document.getElementById("musik");
+for (const handelse of ["click", "keydown"]) {
+  document.addEventListener(handelse, () => {
+    musikknapp.hidden = true;
+    slaPaLjud().catch(() => visaFel("Musiken kunde inte spelas. Ladda om sidan och försök igen."));
+  }, { once: true });
+}
 
 // Hindrar datorn från att släcka skärmen. Alla webbläsare kan inte det.
 async function hallVaken() {

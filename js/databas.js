@@ -14,6 +14,7 @@
 //   quiz/rattning/{runda}/{lag}  spelledarens egna beslut per fält
 //   quiz/visat/{runda}           facit och poäng som deltagarna får se
 //   quiz/skarm                   teckningarna på storskärmen: runda och steg
+//   quiz/ljud                    av: true när musiken på storskärmen är avstängd
 //   quiz/storskarm/{id}          finns så länge en storskärm är öppen
 //
 // lag, svar, klar, rattning och visat gäller quizet som spelas och töms när ett quiz startas.
